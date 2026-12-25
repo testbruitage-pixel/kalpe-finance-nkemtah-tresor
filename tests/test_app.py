@@ -140,3 +140,22 @@ def test_import_1000_lignes_en_moins_de_10_secondes(db):
     elapsed = time.perf_counter() - start
     assert record.lignes_importees == 1000
     assert elapsed < 10, f"import trop lent : {elapsed:.1f} s"
+
+
+def test_export_csv_ne_contient_que_mes_operations(browser, other_browser, db):
+    browser.signup("a@test.sn")
+    browser.upload("wave_2026T1.csv")
+    other_browser.signup("b@test.sn")
+    other_browser.upload("orange_money.csv")
+    user_a = db.execute(select(User).where(User.email == "a@test.sn")).scalar_one()
+
+    r = browser.client.get("/transactions/export.csv")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    lines = r.content.decode("utf-8-sig").strip().split("\n")
+    assert lines[0].startswith("date_heure;source;")
+    assert len(lines) - 1 == _count(db, user_a.id)
+    assert all(";Wave;" in line for line in lines[1:])   # rien de l'Orange Money de l'autre compte
+
+    # sans session : redirection, pas de fuite
+    browser.client.cookies.clear()
+    assert browser.client.get("/transactions/export.csv", follow_redirects=False).status_code == 303

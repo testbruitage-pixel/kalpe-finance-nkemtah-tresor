@@ -4,15 +4,17 @@ Lancement : uvicorn app.main:app --reload
 """
 from __future__ import annotations
 
+import csv
+import io
 import math
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
@@ -56,6 +58,13 @@ async def redirect_to_login(request: Request, exc: auth.LoginRequired):
 
 
 # --------------------------------------------------------------------------- comptes (EF1)
+
+@app.get("/sante", include_in_schema=False)
+def health(db: Session = Depends(get_db)):
+    """Sonde de disponibilité (Docker healthcheck) : l'application répond et la base aussi."""
+    db.execute(text("SELECT 1"))
+    return {"statut": "ok"}
+
 
 @app.get("/", include_in_schema=False)
 def home(user: User | None = Depends(auth.current_user_optional)):
@@ -157,9 +166,7 @@ def import_detail(request: Request, import_id: int, user: User = Depends(auth.cu
 
 # --------------------------------------------------------------------------- transactions (EF2, EF5, EF6)
 
-@app.get("/transactions", response_class=HTMLResponse)
-def transactions(request: Request, categorie: str = "", q: str = "", origine: str = "", page: int = 1,
-                 user: User = Depends(auth.current_user), db: Session = Depends(get_db)):
+def filtered_transactions(user: User, categorie: str, q: str, origine: str):
     query = select(Transaction).where(Transaction.user_id == user.id)
     if categorie in CATEGORIES:
         query = query.where(Transaction.categorie == categorie)
@@ -168,6 +175,13 @@ def transactions(request: Request, categorie: str = "", q: str = "", origine: st
     if q.strip():
         like = f"%{q.strip()}%"
         query = query.where(or_(Transaction.libelle.ilike(like), Transaction.cle_commerce.ilike(like)))
+    return query
+
+
+@app.get("/transactions", response_class=HTMLResponse)
+def transactions(request: Request, categorie: str = "", q: str = "", origine: str = "", page: int = 1,
+                 user: User = Depends(auth.current_user), db: Session = Depends(get_db)):
+    query = filtered_transactions(user, categorie, q, origine)
     total = db.execute(select(func.count()).select_from(query.subquery())).scalar_one()
     pages = max(1, math.ceil(total / PAGE_SIZE))
     page = min(max(page, 1), pages)
@@ -175,6 +189,23 @@ def transactions(request: Request, categorie: str = "", q: str = "", origine: st
                       .offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE)).scalars().all()
     return render(request, "transactions.html", user, rows=rows, total=total, page_num=page, pages=pages,
                   categorie=categorie, q=q, origine=origine, categories=CATEGORIES)
+
+
+@app.get("/transactions/export.csv")
+def transactions_export(categorie: str = "", q: str = "", origine: str = "",
+                        user: User = Depends(auth.current_user), db: Session = Depends(get_db)):
+    """Export CSV (séparateur « ; », UTF-8 avec BOM pour Excel) des opérations filtrées de l'utilisateur."""
+    rows = db.execute(filtered_transactions(user, categorie, q, origine)
+                      .order_by(Transaction.date_heure, Transaction.id)).scalars()
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\n")
+    writer.writerow(["date_heure", "source", "type_operation", "libelle", "sens", "montant_fcfa",
+                     "categorie", "confiance", "origine_categorie"])
+    for t in rows:
+        writer.writerow([t.date_heure.isoformat(sep=" "), t.source, t.type_operation, t.libelle, t.sens,
+                         t.montant_fcfa, t.categorie, f"{t.confiance:.4f}", t.origine_categorie])
+    return Response("﻿" +buffer.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="kalpe_transactions.csv"'})
 
 
 @app.get("/transactions/{transaction_id}", response_class=HTMLResponse)

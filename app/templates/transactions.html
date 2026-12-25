@@ -4,6 +4,7 @@
 {% block content %}
 <div class="page-head">
   <div><h1>Transactions</h1><p>{{ total }} opération{{ 's' if total > 1 }} · cliquez sur une ligne pour corriger sa catégorie.</p></div>
+  {% if total %}<a class="btn btn-ghost" href="/transactions/export.csv?q={{ q|urlencode }}&categorie={{ categorie }}&origine={{ origine }}">Exporter en CSV</a>{% endif %}
 </div>
 <form class="card inline-form" method="get" style="margin-bottom:18px">
   <div style="flex:2"><label for="q">Recherche</label><input id="q" name="q" value="{{ q }}" placeholder="Libellé ou commerce"></div>
