@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Importer un relevé{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Importer un relevé</h1>
+    <p>Wave, Orange Money ou banque : le format est reconnu automatiquement. Les opérations déjà importées sont ignorées.</p>
+  </div>
+</div>
+
+{% for e in errors or [] %}<div class="flash error">{{ e }}</div>{% endfor %}
+
+{% if results %}
+<div class="grid" style="margin-bottom:22px">
+  {% for r in results %}
+  <div class="card">
+    <div class="card-head">
+      <h2>{{ r.fichier }} <span class="muted small">· {{ {'wave': 'Wave', 'orange_money': 'Orange Money', 'banque': 'Banque'}[r.format] }}</span></h2>
+      <a href="/imports/{{ r.id }}" class="small">Détail →</a>
+    </div>
+    <div class="stat-line">
+      <div><b class="num">{{ r.lignes_lues }}</b>lignes lues</div>
+      <div><b class="num credit">{{ r.lignes_importees }}</b>importées et catégorisées</div>
+      <div><b class="num">{{ r.lignes_doublons }}</b>doublons ignorés</div>
+      <div><b class="num" style="color:{{ 'var(--danger)' if r.lignes_rejetees else 'inherit' }}">{{ r.lignes_rejetees }}</b>rejetées</div>
+      <div><b class="num">{{ r.duree_ms }} ms</b>durée</div>
+    </div>
+    {% if r.rejets %}
+    <table style="margin-top:14px">
+      <thead><tr><th>Ligne</th><th>Motif du rejet</th><th>Contenu</th></tr></thead>
+      <tbody>
+      {% for x in r.rejets[:20] %}<tr><td class="num">{{ x.ligne }}</td><td>{{ x.motif }}</td><td class="small muted">{{ x.contenu }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <div><a class="btn" href="/tableau-de-bord">Voir le tableau de bord</a> <a class="btn btn-ghost" href="/transactions">Voir les transactions</a></div>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <form class="card" method="post" action="/import" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="dropzone" id="drop">
+      <div class="big">⇪</div>
+      <div><b>Glissez vos fichiers CSV ici</b> ou cliquez pour les choisir</div>
+      <div class="muted small">Plusieurs fichiers à la fois · 2 Mo maximum par fichier</div>
+      <input type="file" name="fichiers" id="fichiers" accept=".csv,text/csv" multiple required>
+      <div class="files-list" id="files-list"></div>
+    </label>
+    <div style="margin-top:16px; display:flex; justify-content:flex-end"><button type="submit">Importer</button></div>
+  </form>
+
+  <div class="card">
+    <h2 style="margin-bottom:12px">Formats acceptés</h2>
+    <table class="small">
+      <tr><td><b>Wave</b></td><td>virgule, UTF-8, dates ISO, montants signés</td></tr>
+      <tr><td><b>Orange Money</b></td><td>point-virgule, cp1252, JJ/MM/AAAA, « 5 000 FCFA »</td></tr>
+      <tr><td><b>Banque</b></td><td>point-virgule, BOM, 3 lignes d'en-tête, débit / crédit</td></tr>
+    </table>
+  </div>
+</div>
+
+{% if history %}
+<div class="card" style="margin-top:22px">
+  <div class="card-head"><h2>Derniers imports</h2></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Fichier</th><th>Format</th><th class="right">Importées</th><th class="right">Doublons</th><th class="right">Rejetées</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+      <tr><td class="small">{{ h.created_at.strftime('%d/%m/%Y %H:%M') }}</td><td><a href="/imports/{{ h.id }}">{{ h.fichier }}</a></td>
+        <td class="small">{{ h.format }}</td><td class="right num">{{ h.lignes_importees }}</td>
+        <td class="right num">{{ h.lignes_doublons }}</td><td class="right num">{{ h.lignes_rejetees }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const input = document.getElementById('fichiers');
+  const drop = document.getElementById('drop');
+  const list = document.getElementById('files-list');
+  const show = () => { list.textContent = [...input.files].map(f => f.name).join(' · '); };
+  input.addEventListener('change', show);
+  ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('drag'); }));
+  drop.addEventListener('drop', ev => { input.files = ev.dataTransfer.files; show(); });
+</script>
+{% endblock %}

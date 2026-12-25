@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chip %}
+{% block title %}Prévision{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Prévision {{ target or '' }}</h1>
+    <p>Montant attendu le mois prochain, par catégorie, comparé à vos plafonds.</p></div>
+</div>
+{% if not target %}
+<div class="card empty"><div class="big">📈</div><p class="muted">Importez au moins un relevé pour obtenir une prévision.</p>
+  <a class="btn" href="/import">Importer</a></div>
+{% else %}
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="card kpi brand"><div class="label">Total prévu en {{ target }}</div><div class="value num">{{ total|fcfa }}</div>
+    <div class="hint">12 catégories de dépense</div></div>
+  <div class="card kpi"><div class="label">Historique utilisé</div><div class="value num">{{ [n_months, 6]|min }} mois</div>
+    <div class="hint">médiane des derniers mois</div></div>
+  <div class="card kpi"><div class="label">Catégories au-dessus du plafond</div>
+    <div class="value num">{{ n_over }}</div>
+    <div class="hint">voir le tableau ci-dessous</div></div>
+  <div class="card kpi"><div class="label">Méthode</div><div class="value" style="font-size:1.1rem">Médiane 6 mois</div>
+    <div class="hint">WAPE 0,57 sur avril-juin 2026</div></div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Catégorie</th><th>6 derniers mois</th><th class="right">Prévu {{ target }}</th><th class="right">Plafond</th><th>Écart</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% set mx = (r.historique + [r.prevu, 1])|max %}
+      <tr>
+        <td>{{ chip(r.categorie) }}</td>
+        <td><span class="spark" title="{{ history_months|join(', ') }}">{% for v in r.historique %}<i style="height: {{ 3 + 25 * v / mx }}px"></i>{% endfor %}<i style="height: {{ 3 + 25 * r.prevu / mx }}px; background: var(--accent)"></i></span></td>
+        <td class="right num"><b>{{ r.prevu|fcfa }}</b></td>
+        <td class="right num muted">{{ r.plafond|fcfa if r.plafond else '—' }}</td>
+        <td>{% if r.plafond %}{% if r.prevu > r.plafond %}<span class="badge depasse">+{{ (r.prevu - r.plafond)|fcfa }} au-dessus</span>{% else %}<span class="badge ok">marge {{ (r.plafond - r.prevu)|fcfa }}</span>{% endif %}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    <tr><td><b>Total</b></td><td></td><td class="right num"><b>{{ total|fcfa }}</b></td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card">
+  <h2 style="margin-bottom:10px">Comment lire cette prévision — limites</h2>
+  <ul class="small" style="color: var(--ink-2); margin: 0; padding-left: 18px">
+    <li><b>Méthode.</b> Pour chaque catégorie, médiane des dépenses des 6 derniers mois importés. La médiane ignore un mois exceptionnel (un achat unique, une cérémonie) au lieu de le reporter sur le mois suivant.</li>
+    <li><b>Fêtes.</b> Tabaski, Korité, Magal ou Gamou gonflent surtout <i>Famille et cérémonies</i>, <i>Habillement</i> et <i>Alimentation</i>. La prévision ne les anticipe pas : si une fête tombe le mois prochain, prévoyez une marge sur ces catégories.</li>
+    <li><b>Montants aberrants.</b> Une saisie erronée (deux zéros de trop) pèse peu sur une médiane, mais fausserait une moyenne : c'est pourquoi la moyenne n'est pas utilisée.</li>
+    <li><b>Historique court.</b> Avec moins de trois mois importés, la prévision repose sur très peu de points et doit être lue comme un ordre de grandeur.</li>
+    <li><b>Catégories.</b> La prévision dépend des catégories attribuées : corriger les opérations mal classées améliore aussi la prévision.</li>
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

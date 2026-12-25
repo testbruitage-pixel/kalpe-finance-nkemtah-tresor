@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Kalpé Finance{% endblock %} · Kalpé Finance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23e9a23b'/><text x='16' y='22' font-size='17' font-family='Arial' font-weight='900' text-anchor='middle' fill='%230d3b2e'>K</text></svg>">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% if user %}
+<div class="shell">
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">K</span>Kalpé Finance</div>
+    <nav class="nav">
+      <a href="/tableau-de-bord" class="{{ 'active' if page == 'dashboard' }}"><span class="ico">◧</span>Tableau de bord</a>
+      <a href="/transactions" class="{{ 'active' if page in ['transactions', 'transaction'] }}"><span class="ico">≡</span>Transactions</a>
+      <a href="/import" class="{{ 'active' if page in ['import', 'import_detail'] }}"><span class="ico">⇪</span>Importer un relevé</a>
+      <a href="/prevision" class="{{ 'active' if page == 'prevision' }}"><span class="ico">↗</span>Prévision</a>
+      <a href="/budgets" class="{{ 'active' if page == 'budgets' }}"><span class="ico">◎</span>Plafonds</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="who">{{ user.nom }}</div>
+      <div>{{ user.email }}</div>
+      <form method="post" action="/deconnexion">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit">Se déconnecter</button>
+      </form>
+    </div>
+  </aside>
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+  {% block public %}{% endblock %}
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

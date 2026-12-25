@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chip, confidence, origin %}
+{% block title %}Transactions{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Transactions</h1><p>{{ total }} opération{{ 's' if total > 1 }} · cliquez sur une ligne pour corriger sa catégorie.</p></div>
+</div>
+<form class="card inline-form" method="get" style="margin-bottom:18px">
+  <div style="flex:2"><label for="q">Recherche</label><input id="q" name="q" value="{{ q }}" placeholder="Libellé ou commerce"></div>
+  <div><label for="categorie">Catégorie</label>
+    <select id="categorie" name="categorie"><option value="">Toutes</option>
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == categorie }}>{{ CAT[c].label }}</option>{% endfor %}
+    </select></div>
+  <div><label for="origine">Origine</label>
+    <select id="origine" name="origine"><option value="">Toutes</option>
+      <option value="modele" {{ 'selected' if origine == 'modele' }}>Modèle</option>
+      <option value="correction" {{ 'selected' if origine == 'correction' }}>Correction apprise</option>
+      <option value="manuel" {{ 'selected' if origine == 'manuel' }}>Corrigée à la main</option>
+    </select></div>
+  <div style="min-width:auto"><button type="submit">Filtrer</button></div>
+</form>
+
+<div class="card">
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Libellé</th><th>Catégorie</th><th>Confiance</th><th>Origine</th><th class="right">Montant</th></tr></thead>
+    <tbody>
+    {% for t in rows %}
+      <tr style="cursor:pointer" onclick="location.href='/transactions/{{ t.id }}'">
+        <td class="small num">{{ t.date_heure.strftime('%d/%m/%Y') }}</td>
+        <td class="lib"><a href="/transactions/{{ t.id }}">{{ t.libelle or '(sans libellé)' }}</a><small>{{ t.source }} · {{ t.type_operation.replace('_', ' ') }}</small></td>
+        <td>{{ chip(t.categorie) }}</td>
+        <td>{{ confidence(t.confiance) }}</td>
+        <td>{{ origin(t.origine_categorie) }}</td>
+        <td class="right num {{ 'credit' if t.sens == 'credit' }}">{{ '+' if t.sens == 'credit' else '−' }}{{ t.montant_fcfa|fcfa }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="pager">
+    <span class="muted small">Page {{ page_num }} / {{ pages }}</span>
+    {% if page_num > 1 %}<a class="btn btn-ghost" href="?q={{ q|urlencode }}&categorie={{ categorie }}&origine={{ origine }}&page={{ page_num - 1 }}">←</a>{% endif %}
+    {% if page_num < pages %}<a class="btn btn-ghost" href="?q={{ q|urlencode }}&categorie={{ categorie }}&origine={{ origine }}&page={{ page_num + 1 }}">→</a>{% endif %}
+  </div>
+  {% else %}
+  <div class="empty"><div class="big">🗂️</div><p class="muted">Aucune transaction. <a href="/import">Importer un relevé</a></p></div>
+  {% endif %}
+</div>
+{% endblock %}

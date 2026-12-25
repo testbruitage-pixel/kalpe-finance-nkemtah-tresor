@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Import {{ record.fichier }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ record.fichier }}</h1>
+    <p>Importé le {{ record.created_at.strftime('%d/%m/%Y à %H:%M') }} · format {{ record.format }} · {{ record.duree_ms }} ms</p></div>
+  <a class="btn btn-ghost" href="/import">← Retour</a>
+</div>
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="card kpi"><div class="label">Lignes lues</div><div class="value num">{{ record.lignes_lues }}</div></div>
+  <div class="card kpi"><div class="label">Importées</div><div class="value num credit">{{ record.lignes_importees }}</div></div>
+  <div class="card kpi"><div class="label">Doublons ignorés</div><div class="value num">{{ record.lignes_doublons }}</div>
+    <div class="hint">déjà présents ou répétés dans le fichier</div></div>
+  <div class="card kpi"><div class="label">Rejetées</div><div class="value num">{{ record.lignes_rejetees }}</div></div>
+</div>
+<div class="card">
+  <div class="card-head"><h2>Lignes rejetées</h2></div>
+  {% if record.rejets %}
+  <table><thead><tr><th>Ligne</th><th>Motif</th><th>Contenu brut</th></tr></thead><tbody>
+  {% for x in record.rejets %}<tr><td class="num">{{ x.ligne }}</td><td>{{ x.motif }}</td><td class="small muted">{{ x.contenu }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<p class="muted">Aucune ligne rejetée : le fichier a été lu en entier.</p>{% endif %}
+</div>
+{% endblock %}

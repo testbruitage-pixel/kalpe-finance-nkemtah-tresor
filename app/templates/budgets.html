@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chip, level %}
+{% block title %}Plafonds{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Plafonds mensuels</h1>
+    <p>Fixez un plafond par catégorie : une alerte apparaît quand il est dépassé ou qu'il va l'être d'ici la fin du mois{% if month %} ({{ month }}){% endif %}.</p></div>
+</div>
+{% if request.query_params.get('ok') %}<div class="flash ok">Plafonds enregistrés.</div>{% endif %}
+<form class="card" method="post" action="/budgets">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for s in status %}
+  <div class="budget-row">
+    <div>{{ chip(s.categorie) }}</div>
+    <div>
+      {% if s.plafond %}
+      <div class="bar {{ s.niveau }}"><i class="proj" style="width: {{ [100, 100 * s.projection / s.plafond]|min }}%"></i>
+        <i style="width: {{ [100, 100 * s.depense / s.plafond]|min }}%"></i></div>
+      <div class="small muted" style="margin-top:4px">{{ s.depense|fcfa }} dépensés · projection {{ s.projection|fcfa }} · {{ level(s.niveau) }}</div>
+      {% else %}<div class="small muted">{{ s.depense|fcfa }} dépensés ce mois-ci</div>{% endif %}
+    </div>
+    <div><input name="plafond_{{ s.categorie }}" inputmode="numeric" placeholder="Aucun" value="{{ s.plafond or '' }}" aria-label="Plafond {{ CAT[s.categorie].label }}"></div>
+  </div>
+  {% endfor %}
+  <div style="display:flex; justify-content:flex-end; margin-top:16px"><button type="submit">Enregistrer</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chip, confidence, origin %}
+{% block title %}{{ tx.libelle }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ tx.libelle or '(sans libellé)' }}</h1>
+    <p>{{ tx.date_heure.strftime('%d/%m/%Y à %H:%M') }} · {{ tx.source }} · {{ tx.type_operation.replace('_', ' ') }}</p></div>
+  <a class="btn btn-ghost" href="/transactions">← Transactions</a>
+</div>
+
+{% if updated %}
+<div class="flash ok">Correction enregistrée : {{ updated }} opération{{ 's' if updated|int > 1 }} mise{{ 's' if updated|int > 1 }} à jour.
+  Les prochaines opérations chez « {{ tx.cle_commerce }} » prendront cette catégorie, pour vous seulement.</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="grid grid-2-eq">
+      <div class="kpi"><div class="label">Montant</div>
+        <div class="value num {{ 'credit' if tx.sens == 'credit' }}">{{ '+' if tx.sens == 'credit' else '−' }}{{ tx.montant_fcfa|fcfa }}</div></div>
+      <div class="kpi"><div class="label">Catégorie</div><div style="margin-top:10px">{{ chip(tx.categorie) }} {{ origin(tx.origine_categorie) }}</div>
+        <div style="margin-top:10px">{{ confidence(tx.confiance) }}</div></div>
+    </div>
+    <p class="small muted" style="margin-top:18px">Commerce reconnu : <b>{{ tx.cle_commerce or '—' }}</b> ·
+      {% if tx.origine_categorie == 'modele' %}catégorie proposée par le modèle{% elif tx.origine_categorie == 'correction' %}catégorie issue d'une de vos corrections{% else %}catégorie choisie par vous{% endif %}</p>
+  </div>
+
+  <form class="card" method="post" action="/transactions/{{ tx.id }}/categorie">
+    <h2 style="margin-bottom:6px">Corriger la catégorie</h2>
+    <p class="small muted">La correction s'applique immédiatement à cette opération et aux opérations de ce commerce, sans attendre de réentraînement.</p>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="field"><label for="categorie">Nouvelle catégorie</label>
+      <select id="categorie" name="categorie">
+        {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == tx.categorie }}>{{ CAT[c].icon }} {{ CAT[c].label }}</option>{% endfor %}
+      </select></div>
+    <button type="submit">Enregistrer la correction</button>
+  </form>
+</div>
+
+{% if same_merchant %}
+<div class="card" style="margin-top:18px">
+  <div class="card-head"><h2>Autres opérations chez ce commerce</h2></div>
+  <table><tbody>
+  {% for t in same_merchant %}
+    <tr><td class="small num">{{ t.date_heure.strftime('%d/%m/%Y') }}</td><td class="lib"><a href="/transactions/{{ t.id }}">{{ t.libelle }}</a></td>
+      <td>{{ chip(t.categorie) }}</td><td>{{ origin(t.origine_categorie) }}</td><td class="right num">{{ t.montant_fcfa|fcfa }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+{% endblock %}

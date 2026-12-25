@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chip, level %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+{% if empty %}
+<div class="card empty">
+  <div class="big">📥</div>
+  <h2>Bienvenue, {{ user.nom }}</h2>
+  <p class="muted">Importez un premier relevé pour voir où part votre argent.</p>
+  <a class="btn" href="/import">Importer un relevé</a>
+</div>
+{% else %}
+<div class="page-head">
+  <div><h1>Tableau de bord</h1><p>Vos dépenses du {{ debut }} au {{ fin }}.</p></div>
+  <form class="inline-form" method="get">
+    <div><label for="debut">Du mois</label><select id="debut" name="debut">
+      {% for m in months %}<option {{ 'selected' if m == debut }}>{{ m }}</option>{% endfor %}</select></div>
+    <div><label for="fin">Au mois</label><select id="fin" name="fin">
+      {% for m in months %}<option {{ 'selected' if m == fin }}>{{ m }}</option>{% endfor %}</select></div>
+    <div style="min-width:auto"><button type="submit">Appliquer</button></div>
+  </form>
+</div>
+
+{% if alerts %}
+<div class="card" style="margin-bottom:18px">
+  <div class="card-head"><h2>⚠️ Alertes de plafond — {{ fin }}</h2><a class="small" href="/budgets">Gérer les plafonds →</a></div>
+  <div class="alert-list">
+    {% for a in alerts %}
+    <div class="alert-item {{ a.niveau }}">
+      {{ level(a.niveau) }}
+      <div><span class="t">{{ CAT[a.categorie].label }}</span> :
+        {{ a.depense|fcfa }} dépensés sur un plafond de {{ a.plafond|fcfa }}
+        {% if a.niveau == 'risque' %}— projection fin de mois {{ a.projection|fcfa }}{% else %}— dépassement de {{ (a.depense - a.plafond)|fcfa }}{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="card kpi brand"><div class="label">Dépenses de la période</div><div class="value num">{{ total|fcfa }}</div>
+    <div class="hint">{{ chart_months|length }} mois · moyenne {{ monthly_avg|fcfa }}/mois</div></div>
+  <div class="card kpi"><div class="label">Revenus reçus</div><div class="value num credit">{{ income|fcfa }}</div>
+    <div class="hint">salaires, paiements clients, dépôts</div></div>
+  <div class="card kpi"><div class="label">Opérations</div><div class="value num">{{ n_tx }}</div>
+    <div class="hint">sur la période sélectionnée</div></div>
+  <div class="card kpi"><div class="label">Prévision {{ forecast_month }}</div><div class="value num">{{ forecast_total|fcfa }}</div>
+    <div class="hint"><a href="/prevision">Détail par catégorie →</a></div></div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-head"><h2>Dépenses par mois et par catégorie</h2></div>
+    <div class="chart-box"><canvas id="monthly"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Répartition</h2></div>
+    <div class="chart-box" style="height:220px"><canvas id="donut"></canvas></div>
+    <table class="small" style="margin-top:12px"><tbody>
+      {% for c, v in by_cat[:6] %}<tr><td>{{ chip(c) }}</td><td class="right num">{{ v|fcfa }}</td>
+        <td class="right muted num">{{ (100 * v / total)|round(0)|int if total else 0 }} %</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Plafonds du mois {{ fin }}</h2><a class="small" href="/budgets">Modifier →</a></div>
+  {% for s in status if s.plafond %}
+  <div class="budget-row">
+    <div>{{ chip(s.categorie) }}</div>
+    <div class="bar {{ s.niveau }}">
+      <i class="proj" style="width: {{ [100, 100 * s.projection / s.plafond]|min }}%"></i>
+      <i style="width: {{ [100, 100 * s.depense / s.plafond]|min }}%"></i>
+    </div>
+    <div class="right small"><span class="num">{{ s.depense|fcfa }}</span> <span class="muted">/ {{ s.plafond|fcfa }}</span> {{ level(s.niveau) }}</div>
+  </div>
+  {% else %}
+  <p class="muted">Aucun plafond défini. <a href="/budgets">Fixer des plafonds</a> pour recevoir des alertes.</p>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if not empty %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+  const CAT = {{ CAT|tojson }};
+  const months = {{ chart_months|tojson }};
+  const stacked = {{ chart_stacked|tojson }};
+  const byCat = {{ by_cat|tojson }};
+  const fmt = v => new Intl.NumberFormat('fr-FR').format(v) + ' F';
+  Chart.defaults.font.family = '"Plus Jakarta Sans", system-ui, sans-serif';
+  Chart.defaults.color = '#4b5652';
+
+  new Chart(document.getElementById('monthly'), {
+    type: 'bar',
+    data: { labels: months, datasets: Object.keys(stacked).map(c => ({
+      label: CAT[c].label, data: stacked[c], backgroundColor: CAT[c].color, borderRadius: 4, maxBarThickness: 46 })) },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } },
+                 tooltip: { callbacks: { label: c => `${c.dataset.label} : ${fmt(c.raw)}` } } },
+      scales: { x: { stacked: true, grid: { display: false } },
+                y: { stacked: true, ticks: { callback: v => new Intl.NumberFormat('fr-FR', { notation: 'compact' }).format(v) },
+                     grid: { color: '#efece5' } } } }
+  });
+
+  new Chart(document.getElementById('donut'), {
+    type: 'doughnut',
+    data: { labels: byCat.map(x => CAT[x[0]].label),
+            datasets: [{ data: byCat.map(x => x[1]), backgroundColor: byCat.map(x => CAT[x[0]].color), borderWidth: 2, borderColor: '#fff' }] },
+    options: { maintainAspectRatio: false, cutout: '68%',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.label} : ${fmt(c.raw)}` } } } }
+  });
+</script>
+{% endif %}
+{% endblock %}

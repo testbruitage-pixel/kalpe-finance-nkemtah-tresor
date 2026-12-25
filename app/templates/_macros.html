@@ -1,0 +1,19 @@
+{% macro chip(code) -%}
+{%- set c = CAT.get(code, {'label': code, 'color': '#888', 'icon': ''}) -%}
+<span class="chip" style="--c: {{ c.color }}"><span class="dot"></span>{{ c.label }}</span>
+{%- endmacro %}
+
+{% macro confidence(value) -%}
+<span class="conf" title="Score de confiance du modèle">
+  <span class="conf-bar {{ 'low' if value < 0.6 }}"><i style="width: {{ (value * 100)|round(0) }}%"></i></span>
+  <span class="small num">{{ (value * 100)|round(0)|int }} %</span>
+</span>
+{%- endmacro %}
+
+{% macro origin(value) -%}
+<span class="badge {{ value }}">{{ {'modele': 'modèle', 'correction': 'apprise', 'manuel': 'corrigée'}[value] }}</span>
+{%- endmacro %}
+
+{% macro level(value) -%}
+<span class="badge {{ value }}">{{ {'depasse': 'Dépassé', 'risque': 'Va être dépassé', 'ok': 'Dans le plafond', 'sans_plafond': 'Sans plafond'}[value] }}</span>
+{%- endmacro %}
