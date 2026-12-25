@@ -1,5 +1,7 @@
 # Kalpé Finance — Nkemtah Trésor
 
+[![tests](https://github.com/testbruitage-pixel/kalpe-finance-nkemtah-tresor/actions/workflows/tests.yml/badge.svg)](https://github.com/testbruitage-pixel/kalpe-finance-nkemtah-tresor/actions/workflows/tests.yml)
+
 Application web multi-utilisateurs qui importe des relevés **Wave, Orange Money et bancaires**
 (formats simulés), classe chaque dépense par catégorie avec un **score de confiance**, **retient
 les corrections** de l'utilisateur et **prévoit le budget du mois suivant**, avec alertes de plafond.
@@ -25,6 +27,10 @@ docker compose exec app python -m app.seed_demo
 ```
 
 Ouvrir <http://localhost:8000>. Lancer les tests : `docker compose exec app pytest`.
+
+L'intégration continue (`.github/workflows/tests.yml`) rejoue ces étapes à chaque push : les
+17 tests sur Python 3.12 + PostgreSQL 16, puis `docker compose up --wait` (sonde `/sante`) et
+les tests dans le conteneur.
 
 ### Comptes de démonstration (créés par `seed_demo`)
 
@@ -103,7 +109,8 @@ uniquement pour l'utilisateur qui les a faites.
 | `app/core/` | logique partagée app / ml : `importers.py`, `textnorm.py`, `features.py`, `categorizer.py`, `learning.py`, `forecast.py` |
 | `ml/` | `clean.py`, `baseline.py`, `train_categorizer.py`, `replay_corrections.py`, `forecast_budget.py` |
 | `notebooks/` | `01_exploration.ipynb`, `02_analyse_erreurs.ipynb` |
-| `tests/` | tests pytest et relevés fictifs (`fixtures/`) |
+| `tests/` | 17 tests pytest et relevés fictifs (`fixtures/`) |
+| `.github/workflows/` | intégration continue : pytest + Docker Compose |
 | `predictions/` | les 3 fichiers CSV notés |
 | `docs/` | `rapport.pdf` et `resultats/` (audit, métriques JSON, matrice de confusion, figures) |
 
@@ -126,7 +133,7 @@ uniquement pour l'utilisateur qui les a faites.
 | EF2 | `/transactions/{id}` ou `/api/transactions/{id}` d'un autre utilisateur → **404** |
 | EF3 | `/import` : les 40 fichiers de `exports_bruts/` s'importent tels quels ; lignes rejetées listées avec leur motif |
 | EF4 | importer les deux fichiers Wave d'un utilisateur : mars n'est compté qu'une fois |
-| EF5 | `/transactions` : catégorie, barre de confiance et origine (modèle / apprise / corrigée) |
+| EF5 | `/transactions` : catégorie, barre de confiance et origine (modèle / apprise / corrigée) ; bouton « Exporter en CSV » (filtres appliqués, ses opérations seulement) |
 | EF6 | corriger une opération : les opérations de ce commerce suivent, pour cet utilisateur seulement |
 | EF7 | `/prevision` : montant prévu par catégorie et total, limites expliquées |
 | EF8 | `/tableau-de-bord` : filtres de période, dépenses par mois et catégorie, alertes ; `/budgets` |
