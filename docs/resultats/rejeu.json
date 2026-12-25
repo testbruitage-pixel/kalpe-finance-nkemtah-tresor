@@ -1,0 +1,141 @@
+{
+  "lignes": 7023,
+  "devinables": 6638,
+  "taux_apprentissage": 0.9913,
+  "par_regle": {
+    "exacte": {
+      "lignes": 5996,
+      "justes": 5996
+    },
+    "approchee": {
+      "lignes": 584,
+      "justes": 584
+    },
+    "aucune": {
+      "lignes": 58,
+      "justes": 0
+    }
+  },
+  "exemples_echecs": [
+    {
+      "user_id": "U0047",
+      "libelle": "Paiement Caf éGrand-Yoff",
+      "categorie_initiale": "RESTO",
+      "categorie_corrigee": "EDUC",
+      "categorie_proposee": "RESTO",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0179",
+      "libelle": "Paiement Et sWade 2",
+      "categorie_initiale": "LOISIR",
+      "categorie_corrigee": "ALIM",
+      "categorie_proposee": "LOISIR",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0459",
+      "libelle": "Paiement GIE Ouaam",
+      "categorie_initiale": "ALIM",
+      "categorie_corrigee": "EDUC",
+      "categorie_proposee": "ALIM",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0148",
+      "libelle": "achat bouc. prce.",
+      "categorie_initiale": "ALIM",
+      "categorie_corrigee": "FAMILLE",
+      "categorie_proposee": "ALIM",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0396",
+      "libelle": "PAIEMENT CINEMA OUAKAM 3",
+      "categorie_initiale": "LOISIR",
+      "categorie_corrigee": "EDUC",
+      "categorie_proposee": "LOISIR",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0215",
+      "libelle": "Paie. Cehz Modou",
+      "categorie_initiale": "RESTO",
+      "categorie_corrigee": "EDUC",
+      "categorie_proposee": "RESTO",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0209",
+      "libelle": "CB PLAG EPIKINE 7",
+      "categorie_initiale": "LOISIR",
+      "categorie_corrigee": "ALIM",
+      "categorie_proposee": "LOISIR",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0054",
+      "libelle": "paie. station gnor 5",
+      "categorie_initiale": "TRANSP",
+      "categorie_corrigee": "RESTO",
+      "categorie_proposee": "TRANSP",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0050",
+      "libelle": "PAIE. MARC. GIE COLO. 5",
+      "categorie_initiale": "TRANSP",
+      "categorie_corrigee": "LOISIR",
+      "categorie_proposee": "TRANSP",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0003",
+      "libelle": "PAIEMENT MARCHAND hez Pape 2",
+      "categorie_initiale": "TRANSP",
+      "categorie_corrigee": "LOISIR",
+      "categorie_proposee": "TRANSP",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0195",
+      "libelle": "CBS TATION GRAND-YOFF 4",
+      "categorie_initiale": "TRANSP",
+      "categorie_corrigee": "ALIM",
+      "categorie_proposee": "TRANSP",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0373",
+      "libelle": "CB PALGE OUAKAM 7",
+      "categorie_initiale": "LOISIR",
+      "categorie_corrigee": "ALIM",
+      "categorie_proposee": "LOISIR",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0377",
+      "libelle": "CB Ets Sarr 3",
+      "categorie_initiale": "LOISIR",
+      "categorie_corrigee": "ALIM",
+      "categorie_proposee": "LOISIR",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0077",
+      "libelle": "CBP lage Colobane",
+      "categorie_initiale": "LOISIR",
+      "categorie_corrigee": "RESTO",
+      "categorie_proposee": "LOISIR",
+      "regle": "aucune"
+    },
+    {
+      "user_id": "U0288",
+      "libelle": "CB GIE Librté 3",
+      "categorie_initiale": "LOISIR",
+      "categorie_corrigee": "FAMILLE",
+      "categorie_proposee": "LOISIR",
+      "regle": "aucune"
+    }
+  ]
+}
