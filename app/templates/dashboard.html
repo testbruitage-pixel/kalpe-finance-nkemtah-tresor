@@ -4,7 +4,7 @@
 {% block content %}
 {% if empty %}
 <div class="card empty">
-  <div class="big">📥</div>
+  <div class="big">⇩</div>
   <h2>Bienvenue, {{ user.nom }}</h2>
   <p class="muted">Importez un premier relevé pour voir où part votre argent.</p>
   <a class="btn" href="/import">Importer un relevé</a>
@@ -23,7 +23,7 @@
 
 {% if alerts %}
 <div class="card" style="margin-bottom:18px">
-  <div class="card-head"><h2>⚠️ Alertes de plafond — {{ fin }}</h2><a class="small" href="/budgets">Gérer les plafonds →</a></div>
+  <div class="card-head"><h2><span class="sym-alert">△</span> Alertes de plafond — {{ fin }}</h2><a class="small" href="/budgets">Gérer les plafonds →</a></div>
   <div class="alert-list">
     {% for a in alerts[:4] %}
     <div class="alert-item {{ a.niveau }}">

@@ -191,3 +191,7 @@ tbody tr:hover { background: var(--surface-2); }
   .budget-row { grid-template-columns: 1fr; gap: 6px; }
   .grid-4 { grid-template-columns: 1fr; }
 }
+
+/* symboles typographiques (pas d'émojis) */
+.empty .big, .dropzone .big { color: var(--brand); font-weight: 700; line-height: 1; }
+.sym-alert { color: #c0392b; font-weight: 800; margin-right: 2px; }
