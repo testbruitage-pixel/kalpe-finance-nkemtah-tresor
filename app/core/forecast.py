@@ -36,14 +36,12 @@ def seasonal_naive(hist: pd.DataFrame, target_month: str) -> pd.Series:
     return hist[prev] if prev in hist.columns else hist.iloc[:, -1]
 
 
-def robust_median(hist: pd.DataFrame, festive_months: set[str], k: int = 6,
-                  shrink: float = 0.85) -> pd.Series:
-    """M5 — médiane des k derniers mois ordinaires, légèrement rétrécie.
+def robust_median(hist: pd.DataFrame, festive_months: set[str], k: int = 6) -> pd.Series:
+    """M5 — médiane des k derniers mois, mois de fête retirés pour ALIM, FAMILLE et HABILL.
 
-    - Pour ALIM, FAMILLE et HABILL, les mois de fête sont retirés de la fenêtre.
-    - La médiane minimise l'erreur absolue (donc le WAPE) ; un coefficient < 1
-      tient compte du grand nombre de couples à dépenses irrégulières, où
-      surestimer coûte plus que sous-estimer.
+    Hypothèse testée : un mois de fête dans la fenêtre gonfle la prévision d'un
+    mois ordinaire. Revers : si le mois prévu contient lui-même une fête, la
+    méthode la sous-estime (cas de mai 2026, Tabaski le 27).
     """
     cats = hist.index.get_level_values("categorie")
     ordinary = [m for m in hist.columns if m not in festive_months]
@@ -51,7 +49,7 @@ def robust_median(hist: pd.DataFrame, festive_months: set[str], k: int = 6,
     festive_rows = np.isin(cats, CATEGORIES_FESTIVES)
     if ordinary:
         result[festive_rows] = hist.loc[festive_rows, ordinary[-k:]].median(axis=1)
-    return result * shrink
+    return result
 
 
 def monthly_matrix(tx: pd.DataFrame, months: list[str], users: list, categories: list[str]) -> pd.DataFrame:

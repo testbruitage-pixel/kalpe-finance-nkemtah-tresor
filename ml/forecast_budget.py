@@ -93,7 +93,7 @@ def methods(festive: set[str]):
         "M2_moyenne_3_mois": lambda h, t: mean_last(h, 3),
         "M3_mediane_6_mois": lambda h, t: median_last(h, 6),
         "M4_meme_mois_annee_precedente": lambda h, t: seasonal_naive(h, t),
-        "M5_mediane_robuste_fetes": lambda h, t: robust_median(h, festive, 6, 0.85),
+        "M5_mediane_robuste_fetes": lambda h, t: robust_median(h, festive, 6),
     }
 
 
