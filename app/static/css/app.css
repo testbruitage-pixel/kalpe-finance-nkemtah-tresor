@@ -75,7 +75,7 @@ h2 { font-size: 1.1rem; font-weight: 700; }
 .kpi .hint { color: var(--ink-2); font-size: .85rem; margin-top: 2px; }
 .kpi.brand { background: linear-gradient(140deg, var(--brand), var(--brand-2)); color: #fff; border: 0; }
 .kpi.brand .label, .kpi.brand .hint { color: rgba(255,255,255,.8); }
-.chart-box { position: relative; height: 290px; }
+.chart-box { position: relative; height: 380px; }
 
 /* ---------- formulaires */
 label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 6px; }

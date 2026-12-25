@@ -25,7 +25,7 @@
 <div class="card" style="margin-bottom:18px">
   <div class="card-head"><h2>⚠️ Alertes de plafond — {{ fin }}</h2><a class="small" href="/budgets">Gérer les plafonds →</a></div>
   <div class="alert-list">
-    {% for a in alerts %}
+    {% for a in alerts[:4] %}
     <div class="alert-item {{ a.niveau }}">
       {{ level(a.niveau) }}
       <div><span class="t">{{ CAT[a.categorie].label }}</span> :
@@ -34,6 +34,7 @@
       </div>
     </div>
     {% endfor %}
+    {% if alerts|length > 4 %}<p class="small muted">… et {{ alerts|length - 4 }} autre{{ 's' if alerts|length > 5 }} alerte{{ 's' if alerts|length > 5 }} — <a href="/budgets">voir tous les plafonds</a></p>{% endif %}
   </div>
 </div>
 {% endif %}

@@ -5,7 +5,7 @@ Usage : python -m app.seed_demo
 - demo@kalpe.sn  / kalpe-demo-2026 -> relevés de U0601 (4 fichiers)
 - demo2@kalpe.sn / kalpe-demo-2026 -> relevés de U0602 (pour montrer le cloisonnement)
 
-Des plafonds sont fixés à 90 % de la dépense médiane mensuelle de chaque
+Des plafonds sont fixés à 115 % de la dépense médiane mensuelle de chaque
 catégorie, pour que des alertes apparaissent dans le tableau de bord.
 Le script est idempotent : le relancer ne crée aucun doublon.
 """
@@ -49,7 +49,7 @@ def seed() -> None:
                 monthly = debits.groupby(["categorie", "mois"]).montant_fcfa.sum().unstack().fillna(0)
                 for cat, med in monthly.median(axis=1).items():
                     if med > 0:
-                        db.add(Budget(user_id=user.id, categorie=cat, plafond_fcfa=int(round(med * 0.9, -2)) or 100))
+                        db.add(Budget(user_id=user.id, categorie=cat, plafond_fcfa=int(round(med * 1.15, -2)) or 100))
                 db.commit()
     print(f"Comptes prêts — mot de passe : {DEMO_PASSWORD}")
 

@@ -236,7 +236,8 @@ def dashboard(request: Request, debut: str = "", fin: str = "", user: User = Dep
     income = df[df.sens == "credit"].montant_fcfa.sum()
     target, forecast = services.forecast_next_month(db, user)
     status = services.budget_status(db, user, fin, forecast if fin == months[-1] else None)
-    alerts = [s for s in status if s["niveau"] in {"depasse", "risque"}]
+    alerts = sorted((s for s in status if s["niveau"] in {"depasse", "risque"}),
+                    key=lambda s: (s["niveau"] != "depasse", -(s["depense"] - s["plafond"])))
 
     return render(request, "dashboard.html", user, empty=False, months=months, debut=debut, fin=fin,
                   total=int(debits.montant_fcfa.sum()), income=int(income),

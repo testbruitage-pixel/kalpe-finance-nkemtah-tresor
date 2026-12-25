@@ -170,7 +170,7 @@ def forecast_next_month(db: Session, user: User) -> tuple[str | None, pd.Series]
     Le modèle de gradient boosting de ml/forecast_budget.py a besoin d'au moins
     six mois d'historique par couple et d'une population d'utilisateurs ; pour un
     utilisateur seul qui importe quelques relevés, la médiane (2e méthode du
-    comparatif, WAPE 0,57) est la méthode robuste la plus simple à expliquer.
+    comparatif, WAPE 0,56) est la méthode robuste la plus simple à expliquer.
     """
     df = spending_frame(db, user)
     months = user_months(db, user)
