@@ -1,0 +1,78 @@
+[
+  {
+    "code": "A1",
+    "anomalie": "Lignes en double (identifiant et contenu identiques)",
+    "nombre": 4193,
+    "decision": "exclure",
+    "justification": "Une même opération comptée deux fois fausserait l'entraînement et doublerait les dépenses."
+  },
+  {
+    "code": "A2",
+    "anomalie": "Dates au format JJ/MM/AAAA HH:MM au lieu de l'ISO",
+    "nombre": 12579,
+    "decision": "corriger",
+    "justification": "La date reste lisible sans ambiguïté (jour en premier) ; seules les secondes manquent."
+  },
+  {
+    "code": "A3",
+    "anomalie": "Source mal orthographiée ('WAVE ', 'OM', 'banque', 'especes')",
+    "nombre": 16772,
+    "decision": "corriger",
+    "justification": "Même canal sous une autre graphie : on ramène aux 4 valeurs du README."
+  },
+  {
+    "code": "A4",
+    "anomalie": "Montant négatif (le sens est déjà donné par la colonne sens)",
+    "nombre": 1677,
+    "decision": "corriger",
+    "justification": "Toutes ces lignes sont des débits : on garde la valeur absolue."
+  },
+  {
+    "code": "A5",
+    "anomalie": "Libellé vide",
+    "nombre": 2096,
+    "decision": "conserver",
+    "justification": "Le type d'opération, le montant et la source suffisent souvent ; le modèle doit savoir traiter ce cas, qui peut arriver à l'import."
+  },
+  {
+    "code": "A6",
+    "anomalie": "Catégorie manquante",
+    "nombre": 8386,
+    "decision": "exclure (entraînement)",
+    "justification": "Sans étiquette, la ligne ne sert pas à l'apprentissage ; elle reste dans l'historique de prévision avec la catégorie prédite par le modèle."
+  },
+  {
+    "code": "A7",
+    "anomalie": "Crédit (argent reçu) étiqueté comme une dépense",
+    "nombre": 358,
+    "decision": "corriger",
+    "justification": "Toutes les opérations reçues du jeu sont des revenus (salaire, paiement client, dépôt) : on les réétiquette REVENU."
+  },
+  {
+    "code": "A8",
+    "anomalie": "Étiquette incohérente avec le type (ex. achat de crédit classé SANTE)",
+    "nombre": 1367,
+    "decision": "exclure (entraînement)",
+    "justification": "Bruit d'étiquetage réparti uniformément entre les catégories : appris tel quel, il dégrade le modèle. Ces lignes gardent la catégorie prédite pour la prévision."
+  },
+  {
+    "code": "A9",
+    "anomalie": "Montant aberrant : plus de 20 fois la médiane du couple (type, catégorie) et multiple de 100",
+    "nombre": 491,
+    "decision": "corriger (÷100)",
+    "justification": "Ex. facture SEN'EAU de 740 000 F pour une médiane de 6 600 F : un facteur 100 (deux zéros de trop) explique la quasi-totalité des cas. Le montant d'origine est conservé dans montant_brut."
+  },
+  {
+    "code": "A10",
+    "anomalie": "Code catégorie hors des 15 codes de categories.csv",
+    "nombre": 0,
+    "decision": "exclure",
+    "justification": "Aucun cas trouvé : le contrôle reste dans le pipeline."
+  },
+  {
+    "code": "BILAN",
+    "lignes_brutes": 423495,
+    "lignes_apres_dedoublonnage": 419302,
+    "lignes_utilisables_entrainement": 409549
+  }
+]
