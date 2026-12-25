@@ -1,0 +1,109 @@
+{
+  "baseline_f1_macro": 0.8149,
+  "modele_f1_macro": 0.9353,
+  "modele_f1_par_pli": [
+    0.9335,
+    0.9364,
+    0.9385,
+    0.9339,
+    0.934
+  ],
+  "modele_exactitude": 0.9419,
+  "baseline_exactitude": 0.8109,
+  "f1_par_categorie": {
+    "ALIM": {
+      "modele": 0.9496,
+      "baseline": 0.7169,
+      "support": 80597
+    },
+    "RESTO": {
+      "modele": 0.9041,
+      "baseline": 0.6954,
+      "support": 47943
+    },
+    "TRANSP": {
+      "modele": 0.919,
+      "baseline": 0.82,
+      "support": 67518
+    },
+    "LOGEM": {
+      "modele": 0.9104,
+      "baseline": 0.8678,
+      "support": 7575
+    },
+    "FACTURE": {
+      "modele": 0.9926,
+      "baseline": 0.9926,
+      "support": 24946
+    },
+    "TELECOM": {
+      "modele": 0.9965,
+      "baseline": 0.9965,
+      "support": 49010
+    },
+    "SANTE": {
+      "modele": 0.9089,
+      "baseline": 0.4811,
+      "support": 8535
+    },
+    "EDUC": {
+      "modele": 0.8433,
+      "baseline": 0.6729,
+      "support": 4719
+    },
+    "LOISIR": {
+      "modele": 0.916,
+      "baseline": 0.7269,
+      "support": 16627
+    },
+    "HABILL": {
+      "modele": 0.8904,
+      "baseline": 0.7217,
+      "support": 14176
+    },
+    "FAMILLE": {
+      "modele": 0.8907,
+      "baseline": 0.6474,
+      "support": 29523
+    },
+    "FRAIS": {
+      "modele": 0.9782,
+      "baseline": 0.9782,
+      "support": 8681
+    },
+    "EPARGNE": {
+      "modele": 0.9297,
+      "baseline": 0.9065,
+      "support": 10702
+    },
+    "RETRAIT": {
+      "modele": 1.0,
+      "baseline": 1.0,
+      "support": 15765
+    },
+    "REVENU": {
+      "modele": 1.0,
+      "baseline": 1.0,
+      "support": 23232
+    }
+  },
+  "etiquettes_suspectes_A11": 3092,
+  "type_operation_exactitude": 0.9978,
+  "distribution_test": {
+    "ALIM": 12228,
+    "TRANSP": 10770,
+    "TELECOM": 8181,
+    "RESTO": 6940,
+    "FAMILLE": 5345,
+    "FACTURE": 3824,
+    "REVENU": 3740,
+    "LOISIR": 2858,
+    "RETRAIT": 2340,
+    "HABILL": 2054,
+    "EPARGNE": 1549,
+    "SANTE": 1381,
+    "FRAIS": 1375,
+    "LOGEM": 1216,
+    "EDUC": 664
+  }
+}

@@ -23,3 +23,6 @@ data/
 Thumbs.db
 .idea/
 .vscode/
+docs/rapport.html
+docs/resultats/train_log.txt
+docs/resultats/erreurs_validation.csv
