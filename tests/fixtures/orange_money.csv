@@ -1,0 +1,5 @@
+Référence;Date;Opération;Libellé;Sens;Montant
+OM9000001;03/01/2026 10:34;paiement_marchand;Achat Boulangerie Ndiaye;Débit;1 200 FCFA
+OM9000002;10/02/2026 18:29;achat_credit;Recharge 77*****12;Débit;5 000 FCFA
+OM9000003;14/03/2026 09:00;transfert_recu;Reçu de Mamadou F.;Crédit;25 000 FCFA
+OM9000004;20/04/2026 20:50;paiement_facture;SENELEC facture 9988;Débit;17 700 FCFA

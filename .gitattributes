@@ -2,3 +2,4 @@
 *.pdf binary
 *.joblib binary
 *.png binary
+tests/fixtures/** binary
