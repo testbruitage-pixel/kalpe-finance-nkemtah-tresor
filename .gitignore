@@ -1,0 +1,25 @@
+# Environnement
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secrets : ne jamais versionner
+.env
+
+# Données fournies (archive kalpe_datasets.zip) : hors dépôt
+data/
+*.zip
+
+# Base locale de développement
+.pgdata/
+*.sqlite3
+*.db
+
+# Divers
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,24 @@
+# Application web
+fastapi==0.168.4
+starlette==1.11.2
+uvicorn[standard]==0.58.0
+jinja2==3.1.6
+python-multipart==0.0.37
+itsdangerous==2.2.0
+bcrypt==5.1.0
+python-dotenv==1.2.4
+
+# Base de données
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.11
+
+# Données et apprentissage
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.10.0
+joblib==1.6.0
+RapidFuzz==4.0.1
+
+# Tests
+pytest==9.2.0
+httpx==0.29.0
