@@ -1,0 +1,14 @@
+{
+  "top3_txt": "Alimentation, Famille et cérémonies, Logement",
+  "top3_pct": 52.8,
+  "depense_mensuelle_mediane": 245600,
+  "indice_famille_tabaski": 170,
+  "indice_habill_tabaski": 179,
+  "part_mobile_money": 84.3,
+  "ticket_median_mobile": 5300,
+  "pct_mois_depasses": 37.9,
+  "cat_plus_depassee": "eau et électricité et loisirs et abonnements",
+  "err_transfert": 10.35,
+  "err_marchand": 7.4,
+  "pct_erreurs_confiantes": 13.7
+}
