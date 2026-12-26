@@ -151,6 +151,10 @@ le mois dernier ? » ou « Quels plafonds risquent d'être dépassés ? ».
   catégorie, plafonds, prévision, 10 principaux commerces du dernier mois). Ni nom, ni e-mail,
   ni libellé brut, ni données d'un autre utilisateur (`services.assistant_context`, testé dans
   `tests/test_assistant.py`).
+- Mode vocal : le bouton micro dicte la question (reconnaissance vocale du navigateur, en
+  français) et la réponse est alors lue à voix haute ; le bouton haut-parleur active la lecture
+  de toutes les réponses. Fonctionne dans Chrome et Edge ; le bouton micro est masqué dans les
+  navigateurs qui ne proposent pas la reconnaissance vocale (Firefox).
 - Consignes du modèle : répondre à partir des chiffres fournis uniquement, aucun conseil de
   placement ou de crédit (hors périmètre du cahier des charges).
 
