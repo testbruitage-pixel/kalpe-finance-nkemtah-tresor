@@ -29,7 +29,7 @@ docker compose exec app python -m app.seed_demo
 Ouvrir <http://localhost:8000>. Lancer les tests : `docker compose exec app pytest`.
 
 L'intégration continue (`.github/workflows/tests.yml`) rejoue ces étapes à chaque push : les
-21 tests sur Python 3.12 + PostgreSQL 16, puis `docker compose up --wait` (sonde `/sante`) et
+27 tests sur Python 3.12 + PostgreSQL 16, puis `docker compose up --wait` (sonde `/sante`) et
 les tests dans le conteneur.
 
 ### Comptes de démonstration (créés par `seed_demo`)
@@ -106,10 +106,11 @@ uniquement pour l'utilisateur qui les a faites.
 | Dossier | Contenu |
 |---|---|
 | `app/` | FastAPI : `main.py` (routes), `services.py` (cas d'usage), `models.py` (schéma), `auth.py`, `templates/`, `static/` |
-| `app/core/` | logique partagée app / ml : `importers.py`, `textnorm.py`, `features.py`, `categorizer.py`, `learning.py`, `forecast.py` |
+| `app/core/` | logique partagée app / ml : `importers.py`, `textnorm.py`, `features.py`, `categorizer.py`, `learning.py`, `forecast.py`, `assistant.py` (appel des modèles) |
+| `app/assistant_tools.py` | outils de l'assistant : lecture des opérations, propositions d'actions, exécution après confirmation |
 | `ml/` | `clean.py`, `baseline.py`, `train_categorizer.py`, `replay_corrections.py`, `forecast_budget.py` |
 | `notebooks/` | `01_exploration.ipynb`, `02_analyse_erreurs.ipynb` |
-| `tests/` | 21 tests pytest et relevés fictifs (`fixtures/`) |
+| `tests/` | 27 tests pytest et relevés fictifs (`fixtures/`) |
 | `.github/workflows/` | intégration continue : pytest + Docker Compose |
 | `predictions/` | les 3 fichiers CSV notés |
 | `docs/` | `rapport.pdf` et `resultats/` (audit, métriques JSON, matrice de confusion, figures) |
@@ -123,6 +124,7 @@ uniquement pour l'utilisateur qui les a faites.
 | `transactions` | opérations catégorisées | UNIQUE `(user_id, empreinte)`, INDEX `(user_id, date_heure)`, CHECK montant > 0, FK catégorie |
 | `corrections` | mémoire des corrections | INDEX `(user_id, cle_commerce)` |
 | `budgets` | plafonds mensuels | UNIQUE `(user_id, categorie)`, CHECK plafond > 0 |
+| `assistant_actions` | actions proposées par l'assistant (ajout, modification, suppression, plafond) | FK `user_id`, CHECK type et statut, exécutées seulement après confirmation |
 | `categories` | référentiel des 15 codes | clé primaire `code`, CHECK type |
 
 ## Exigences fonctionnelles — où les voir
@@ -137,31 +139,50 @@ uniquement pour l'utilisateur qui les a faites.
 | EF6 | corriger une opération : les opérations de ce commerce suivent, pour cet utilisateur seulement |
 | EF7 | `/prevision` : montant prévu par catégorie et total, limites expliquées |
 | EF8 | `/tableau-de-bord` : filtres de période, dépenses par mois et catégorie, alertes ; `/budgets` |
-| En plus | bouton « Assistant » en bas à droite de chaque page : questions en langage courant sur ses propres dépenses |
+| En plus | bouton « Assistant » : questions en langage courant, ajout / modification / suppression d'opérations et plafonds après confirmation |
 
 ## Assistant budgétaire (chatbot)
 
-Le bouton « Assistant » ouvre un chat qui répond à des questions comme « Où est parti mon argent
-le mois dernier ? » ou « Quels plafonds risquent d'être dépassés ? ».
+Le bouton « Assistant » (ou « Demander à l'assistant » dans le menu) ouvre un chat qui répond à
+n'importe quelle question sur ses propres finances et peut agir sur les données, **toujours après
+confirmation de l'utilisateur**.
 
-- Modèle : Google Gemini (`gemini-2.5-flash` par défaut), appelé par `app/core/assistant.py`.
-- Clé : `GEMINI_API_KEY` dans `.env` (clé gratuite sur <https://aistudio.google.com/apikey>).
-  Sans clé, l'application fonctionne normalement et l'assistant affiche « non configuré ».
-- Données envoyées : seulement des agrégats de l'utilisateur connecté (totaux par mois et par
-  catégorie, plafonds, prévision, 10 principaux commerces du dernier mois). Ni nom, ni e-mail,
-  ni libellé brut, ni données d'un autre utilisateur (`services.assistant_context`, testé dans
-  `tests/test_assistant.py`).
-- Mode vocal : le bouton micro dicte la question (reconnaissance vocale du navigateur, en
+- **Lecture complète** : le modèle reçoit le résumé chiffré et la liste des opérations de
+  l'utilisateur (les 400 plus récentes) ; deux outils, `chercher_transactions` et `statistiques`,
+  interrogent toute la base (filtres texte, catégorie, période, montant, sens) pour les totaux,
+  maximums et classements exacts.
+- **Actions** : `proposer_ajout`, `proposer_modification`, `proposer_suppression`,
+  `proposer_plafond`. Une proposition est enregistrée dans la table `assistant_actions`
+  (statut `en_attente`) et s'affiche dans une carte « Confirmer / Annuler » ; rien n'est modifié
+  avant le clic sur Confirmer (`POST /api/assistant/actions/{id}`), une action ne peut être
+  exécutée qu'une fois et seulement par son propriétaire. Une catégorie modifiée passe par la
+  correction apprise (EF6).
+- **Rapidité** : réponse diffusée mot à mot (`application/x-ndjson`), pas de second appel au
+  modèle après une proposition d'action, conversation conservée d'une page à l'autre.
+- **Fournisseurs** (API compatible OpenAI, `app/core/assistant.py`) : OpenAI (`OPENAI_API_KEY`,
+  `gpt-4.1-mini`) s'il a du crédit, sinon Google Gemini (`GEMINI_API_KEY`,
+  `gemini-3-flash-preview` puis `gemini-2.5-flash`). Un fournisseur qui répond 401, 403 ou 429
+  est mis de côté 10 minutes. Sans clé, l'application fonctionne normalement et l'assistant
+  affiche « non configuré ».
+- **Confidentialité** : ni nom, ni e-mail, ni données d'un autre utilisateur ne sont envoyés
+  (testé dans `tests/test_assistant.py`).
+- **Mode vocal** : le bouton micro dicte la question (reconnaissance vocale du navigateur, en
   français) et la réponse est alors lue à voix haute ; le bouton haut-parleur active la lecture
-  de toutes les réponses. Fonctionne dans Chrome et Edge ; le bouton micro est masqué dans les
-  navigateurs qui ne proposent pas la reconnaissance vocale (Firefox).
-- Consignes du modèle : répondre à partir des chiffres fournis uniquement, aucun conseil de
-  placement ou de crédit (hors périmètre du cahier des charges).
+  de toutes les réponses. Chrome et Edge ; bouton masqué ailleurs (Firefox).
+- **Consignes** : aucun conseil de placement ou de crédit (hors périmètre du cahier des charges).
+
+## Interface
+
+Logo « arbre à pièces » (baobab dont les branches portent des pièces, `app/static/img/`),
+motifs géométriques inspirés du wax et du bogolan, icônes SVG, transitions entre les pages
+(View Transitions), pages préchargées au survol des liens (Speculation Rules), apparition
+progressive des cartes et compteurs animés ; animations désactivées si le système demande
+moins de mouvement.
 
 ## Sécurité
 
 bcrypt (coût 12) · session signée par `SECRET_KEY` · jeton CSRF sur chaque formulaire · requêtes
-paramétrées via SQLAlchemy · imports limités à 2 Mo · clé Gemini lue dans `.env`, jamais envoyée au navigateur · secrets uniquement dans `.env` (ignoré),
+paramétrées via SQLAlchemy · imports limités à 2 Mo · clés OpenAI et Gemini lues dans `.env`, jamais envoyées au navigateur · secrets uniquement dans `.env` (ignoré),
 `.env.example` fourni · aucune donnée réelle dans le dépôt.
 
 ## Déclaration des outils d'IA
@@ -169,7 +190,7 @@ paramétrées via SQLAlchemy · imports limités à 2 Mo · clé Gemini lue dans
 | Outil | Usage | Parties concernées |
 |---|---|---|
 | Claude Code (Anthropic, modèle Claude Opus) | assistant de programmation et de rédaction : propositions de code, relecture, documentation | application FastAPI et gabarits, parseurs, scripts `ml/`, tests, notebooks, README, mise en forme du rapport, logo et motifs de l'interface |
-| Google Gemini (API, `gemini-2.5-flash`) | fonctionnalité de l'application : réponses de l'assistant budgétaire | `app/core/assistant.py` (aucun rôle dans la catégorisation, le rejeu ou la prévision notés) |
+| Google Gemini et OpenAI (API) | fonctionnalité de l'application : réponses et propositions d'actions de l'assistant budgétaire | `app/core/assistant.py`, `app/assistant_tools.py` (aucun rôle dans la catégorisation, le rejeu ou la prévision notés) |
 
 J'ai vérifié et validé les choix (traitement de chaque anomalie, validation par utilisateur,
 modèles, seuils) et je suis en mesure d'expliquer et de modifier chaque ligne du code.
