@@ -1,9 +1,3 @@
-"""Schéma PostgreSQL (SQLAlchemy 2).
-
-Toutes les tables métier portent user_id : chaque requête de l'application filtre
-sur l'utilisateur connecté (cloisonnement, EF2). Les contraintes d'unicité
-protègent contre les doublons d'import (EF4) même en cas d'import concurrent.
-"""
 from __future__ import annotations
 
 from datetime import datetime
@@ -22,7 +16,7 @@ class Category(Base):
 
     code: Mapped[str] = mapped_column(String(10), primary_key=True)
     libelle: Mapped[str] = mapped_column(String(60))
-    type: Mapped[str] = mapped_column(String(10))  # depense, neutre, revenu
+    type: Mapped[str] = mapped_column(String(10))
 
     __table_args__ = (CheckConstraint("type IN ('depense', 'neutre', 'revenu')", name="ck_categorie_type"),)
 
@@ -84,7 +78,7 @@ class Transaction(Base):
     sens: Mapped[str] = mapped_column(String(6))
     categorie: Mapped[str] = mapped_column(ForeignKey("categories.code"))
     confiance: Mapped[float] = mapped_column(Float)
-    origine_categorie: Mapped[str] = mapped_column(String(12), default="modele")  # modele | correction | manuel
+    origine_categorie: Mapped[str] = mapped_column(String(12), default="modele")
 
     __table_args__ = (
         UniqueConstraint("user_id", "empreinte", name="uq_transaction_user_empreinte"),
@@ -96,7 +90,6 @@ class Transaction(Base):
 
 
 class Correction(Base):
-    """Correction manuelle : elle prime sur le modèle, pour cet utilisateur seulement (EF6)."""
     __tablename__ = "corrections"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

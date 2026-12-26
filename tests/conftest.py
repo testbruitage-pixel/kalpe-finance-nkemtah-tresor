@@ -1,4 +1,3 @@
-"""Les tests tournent sur une base PostgreSQL dédiée (TEST_DATABASE_URL), vidée avant chaque test."""
 from __future__ import annotations
 
 import os
@@ -15,12 +14,12 @@ if not os.environ.get("TEST_DATABASE_URL"):
 os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
 os.environ.setdefault("SECRET_KEY", "cle-de-test")
 
-from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import text  # noqa: E402
+from fastapi.testclient import TestClient
+from sqlalchemy import text
 
-from app.db import Base, SessionLocal, engine  # noqa: E402
-from app.init_db import init_db  # noqa: E402
-from app.main import app  # noqa: E402
+from app.db import Base, SessionLocal, engine
+from app.init_db import init_db
+from app.main import app
 
 FIXTURES = ROOT / "tests" / "fixtures"
 
@@ -51,7 +50,6 @@ def fixture_bytes(name: str) -> bytes:
 
 
 class Browser:
-    """Client HTTP qui sait lire le jeton CSRF des formulaires."""
 
     def __init__(self):
         self.client = TestClient(app)

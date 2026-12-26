@@ -1,8 +1,3 @@
-"""Création des tables et du référentiel des 15 catégories.
-
-Appelé au démarrage de l'application ; peut aussi être lancé seul :
-python -m app.init_db
-"""
 from sqlalchemy import select
 
 from app.db import Base, SessionLocal, engine

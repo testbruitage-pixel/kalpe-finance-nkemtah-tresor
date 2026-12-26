@@ -1,8 +1,3 @@
-"""Baseline par règles de mots-clés (section 6.1), écrite à la main avant tout modèle.
-
-Ordre : sens et type d'opération d'abord (règles sûres), puis mots-clés du
-libellé, puis une catégorie par défaut selon le type d'opération.
-"""
 from __future__ import annotations
 
 import pandas as pd

@@ -1,5 +1,3 @@
-"""Tests de l'application : comptes (EF1), cloisonnement (EF2), doublons (EF4),
-catégorie et confiance (EF5), correction apprise (EF6), performance."""
 import time
 
 from sqlalchemy import func, select
@@ -20,7 +18,6 @@ def _count(db, user_id=None, month=None):
 
 
 def test_mot_de_passe_hache_et_page_privee_redirigee(browser, db):
-    # visiteur non connecté -> redirection vers la connexion
     r = browser.client.get("/tableau-de-bord", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/connexion")
 
@@ -56,7 +53,6 @@ def test_cloisonnement_404_sur_la_transaction_d_un_autre(browser, other_browser,
     r = other_browser.client.post(f"/transactions/{tx_a}/categorie", data={"categorie": "LOISIR", "csrf": token})
     assert r.status_code == 404
     assert db.get(Transaction, tx_a).categorie != "LOISIR" or db.get(Transaction, tx_a).origine_categorie != "manuel"
-    # le propriétaire, lui, y a accès
     assert browser.client.get(f"/api/transactions/{tx_a}").status_code == 200
 
 
@@ -65,9 +61,8 @@ def test_deux_fichiers_wave_mars_compte_une_seule_fois(browser, db):
     r = browser.upload("wave_2026T1.csv", "wave_mars_juin.csv")
     assert r.status_code == 200
     user = db.execute(select(User)).scalar_one()
-    assert _count(db, user.id) == 10           # 7 + 6 lignes dont 3 de mars en commun
+    assert _count(db, user.id) == 10
     assert _count(db, user.id, "2026-03") == 3
-    # réimporter tout ne change rien
     browser.upload("wave_mars_juin.csv", "banque.csv")
     browser.upload("banque.csv")
     assert _count(db, user.id) == 15
@@ -107,18 +102,15 @@ def test_correction_apprise_pour_cet_utilisateur_seulement(browser, other_browse
     token = browser.csrf("/import")
     browser.client.post(f"/transactions/{tangana.id}/categorie", data={"categorie": "FAMILLE", "csrf": token})
 
-    # l'opération suivante chez ce commerce (autre libellé, autre fichier) prend la catégorie corrigée
     browser.upload("wave_mars_juin.csv")
     db.expire_all()
     later = db.execute(select(Transaction).where(Transaction.user_id == user_d.id,
                                                  Transaction.libelle == "ACHAT TANGANA SY OUAKAM")).scalar_one()
     assert (later.categorie, later.origine_categorie) == ("FAMILLE", "correction")
-    # « Paiement Tangana Sy », déjà importée, a été mise à jour immédiatement
     earlier = db.execute(select(Transaction).where(Transaction.user_id == user_d.id,
                                                    Transaction.libelle == "Paiement Tangana Sy")).scalar_one()
     assert earlier.categorie == "FAMILLE"
 
-    # l'autre utilisateur n'est pas affecté
     other_browser.upload("wave_mars_juin.csv")
     user_e = db.execute(select(User).where(User.email == "e@test.sn")).scalar_one()
     other = db.execute(select(Transaction).where(Transaction.user_id == user_e.id,
@@ -154,8 +146,7 @@ def test_export_csv_ne_contient_que_mes_operations(browser, other_browser, db):
     lines = r.content.decode("utf-8-sig").strip().split("\n")
     assert lines[0].startswith("date_heure;source;")
     assert len(lines) - 1 == _count(db, user_a.id)
-    assert all(";Wave;" in line for line in lines[1:])   # rien de l'Orange Money de l'autre compte
+    assert all(";Wave;" in line for line in lines[1:])
 
-    # sans session : redirection, pas de fuite
     browser.client.cookies.clear()
     assert browser.client.get("/transactions/export.csv", follow_redirects=False).status_code == 303

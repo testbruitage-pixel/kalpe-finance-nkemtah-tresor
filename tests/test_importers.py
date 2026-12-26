@@ -1,4 +1,3 @@
-"""EF3 — les trois formats s'importent sans retouche ; les lignes rejetées ont un motif."""
 from datetime import datetime
 
 from app.core.importers import assign_fingerprints, parse_statement

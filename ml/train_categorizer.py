@@ -1,19 +1,3 @@
-"""Entraînement et évaluation du modèle de catégorisation (section 6.1).
-
-Usage : python -m ml.train_categorizer        (≈ 20 min sur un portable)
-
-1. Baseline par mots-clés (ml/baseline.py).
-2. Modèle appris : TF-IDF mots + caractères + variables (type, sens, source,
-   tranche de montant, heure) -> SGDClassifier (perte modified_huber, qui donne
-   des probabilités utilisées comme score de confiance).
-3. Validation croisée GroupKFold à 5 plis PAR UTILISATEUR : le test porte sur
-   80 utilisateurs jamais vus, la validation doit l'imiter.
-4. Détection des étiquettes bruitées restantes (A11) : prédiction hors pli très
-   confiante et contraire à l'étiquette. Elles sont exclues de l'ajustement final.
-5. Modèle final sur tout le train + modèle auxiliaire du type d'opération
-   (absent des relevés Wave et banque), sauvegardés dans models/categorizer.joblib.
-6. Prédictions du test -> predictions/categories_test.csv.
-"""
 from __future__ import annotations
 
 import json
@@ -35,7 +19,7 @@ from ml import baseline
 from ml.paths import DATA_DIR, MODELS, PREDICTIONS, PROCESSED, REPORTS, SEED
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 N_FOLDS = 5
 NOISE_CONFIDENCE = 0.90
@@ -51,7 +35,7 @@ def type_text(df: pd.DataFrame) -> pd.Series:
             + " src_" + df.source.str.replace(" ", "_"))
 
 
-def log(msg: str, t0=[time.time()]) -> None:  # noqa: B006 (chronomètre partagé volontaire)
+def log(msg: str, t0=[time.time()]) -> None:
     print(f"[{time.time() - t0[0]:7.1f}s] {msg}", flush=True)
 
 
@@ -81,12 +65,10 @@ def main() -> None:
     y, groups = data.categorie.values, data.user_id.values
     log(f"{len(data)} lignes étiquetées, {data.user_id.nunique()} utilisateurs")
 
-    # 1. Baseline
     base_pred = baseline.predict(data)
     base_f1 = f1_score(y, base_pred, average="macro")
     log(f"baseline mots-clés : F1 macro = {base_f1:.4f}")
 
-    # 2-3. Validation croisée par utilisateur
     X = build_frame(data)
     oof_pred = np.empty(len(data), dtype=object)
     oof_conf = np.zeros(len(data))
@@ -114,16 +96,13 @@ def main() -> None:
     report = classification_report(y, oof_pred, labels=labels, output_dict=True, zero_division=0)
     base_report = classification_report(y, base_pred, labels=labels, output_dict=True, zero_division=0)
 
-    # Erreurs à analyser : on garde le contexte utile.
     errors = data.assign(prediction=oof_pred, confiance=oof_conf.round(3))[oof_pred != y]
     errors[["transaction_id", "user_id", "source", "type_operation", "libelle", "montant_fcfa", "categorie",
             "prediction", "confiance"]].to_csv(REPORTS / "erreurs_validation.csv", index=False)
 
-    # 4. Bruit d'étiquetage résiduel (A11)
     noisy = (oof_pred != y) & (oof_conf >= NOISE_CONFIDENCE) & (oof_label_proba <= 0.02)
     log(f"étiquettes suspectes (A11) : {noisy.sum()}")
 
-    # 5. Ajustement final
     final_rows = ~noisy
     model = make_pipeline(build_vectorizer(), make_classifier())
     model.fit(X[final_rows], y[final_rows])
@@ -145,7 +124,6 @@ def main() -> None:
               "version": time.strftime("%Y-%m-%d"), "f1_validation": round(model_f1, 4)}
     joblib.dump(bundle, MODELS / "categorizer.joblib", compress=3)
 
-    # 6. Prédictions du test
     test = pd.read_csv(DATA_DIR / "transactions_test.csv", dtype=str, keep_default_na=False)
     test["date_heure"] = test.date_heure.map(parse_datetime)
     test["source"] = test.source.map(normalize_source)
@@ -158,7 +136,6 @@ def main() -> None:
     sub.to_csv(PREDICTIONS / "categories_test.csv", index=False, encoding="utf-8")
     log(f"categories_test.csv écrit ({len(sub)} lignes)")
 
-    # Catégorie finale du train pour la prévision : étiquette si fiable, sinon prédiction.
     full = df.copy()
     full_pred = clf.predict(vectorizer.transform(build_frame(full)))
     noisy_ids = set(data.transaction_id[noisy])

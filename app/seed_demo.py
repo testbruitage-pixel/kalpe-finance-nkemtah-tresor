@@ -1,14 +1,3 @@
-"""Comptes de démonstration : importe les relevés simulés de exports_bruts/.
-
-Usage : python -m app.seed_demo
-
-- demo@kalpe.sn  / kalpe-demo-2026 -> relevés de U0601 (4 fichiers)
-- demo2@kalpe.sn / kalpe-demo-2026 -> relevés de U0602 (pour montrer le cloisonnement)
-
-Des plafonds sont fixés à 115 % de la dépense médiane mensuelle de chaque
-catégorie, pour que des alertes apparaissent dans le tableau de bord.
-Le script est idempotent : le relancer ne crée aucun doublon.
-"""
 from __future__ import annotations
 
 import pandas as pd

@@ -1,10 +1,3 @@
-"""Génère docs/rapport.pdf à partir des résultats chiffrés de docs/resultats/.
-
-Usage : python docs/build_report.py
-Les chiffres du rapport sont lus dans les fichiers JSON produits par ml/ : ils ne
-peuvent pas diverger des résultats réels. Le PDF est imprimé par Chrome ou Edge
-en mode headless.
-"""
 from __future__ import annotations
 
 import base64

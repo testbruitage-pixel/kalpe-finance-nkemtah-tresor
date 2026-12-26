@@ -1,15 +1,3 @@
-"""Lecture des trois formats de relevés simulés (EF3) et empreinte anti-doublon (EF4).
-
-Chaque parseur renvoie un ImportResult : les lignes valides, prêtes à catégoriser,
-et les lignes rejetées avec leur numéro et leur motif. Aucune retouche manuelle
-des fichiers de exports_bruts/ n'est nécessaire.
-
-| Format        | Séparateur | Encodage    | Date               | Montant                     |
-|---------------|------------|-------------|--------------------|-----------------------------|
-| Wave          | ,          | UTF-8       | ISO 8601 (…Z)      | signé, entier               |
-| Orange Money  | ;          | cp1252      | JJ/MM/AAAA HH:MM   | « 5 000 FCFA » + Débit/Crédit|
-| Banque        | ;          | UTF-8 + BOM | JJ/MM/AAAA         | Débit / Crédit, virgule déc.|
-"""
 from __future__ import annotations
 
 import csv
@@ -33,11 +21,11 @@ class ParsedRow:
     date_heure: datetime
     libelle: str
     montant_fcfa: int
-    sens: str                      # "debit" ou "credit"
-    source: str                    # Wave, Orange Money, Banque
-    type_operation: str | None     # connu pour Orange Money, déduit sinon
-    reference: str | None          # identifiant externe s'il existe
-    ligne: int                     # numéro de ligne dans le fichier (1 = première ligne)
+    sens: str
+    source: str
+    type_operation: str | None
+    reference: str | None
+    ligne: int
     empreinte: str = ""
 
 
@@ -59,10 +47,7 @@ class FormatInconnu(ValueError):
     pass
 
 
-# --------------------------------------------------------------------------- outils
-
 def decode(data: bytes) -> str:
-    """UTF-8 (avec ou sans BOM) sinon cp1252, l'encodage des exports Orange Money."""
     if data.startswith(b"\xef\xbb\xbf"):
         return data[3:].decode("utf-8")
     try:
@@ -72,7 +57,6 @@ def decode(data: bytes) -> str:
 
 
 def parse_amount(raw: str) -> float:
-    """'5 000 FCFA', '22 500,00', '-6000', '1 200' -> nombre (signe conservé)."""
     text = str(raw).replace("FCFA", "").replace("XOF", "")
     text = re.sub(r"[\s  ]", "", text)
     if text.count(",") == 1 and "." not in text:
@@ -84,18 +68,11 @@ def parse_amount(raw: str) -> float:
 
 def to_fcfa(value: float) -> int:
     if value != int(value):
-        # le franc CFA n'a pas de centimes : une valeur décimale signale une erreur de saisie
         raise ValueError(f"montant avec centimes : {value}")
     return int(abs(value))
 
 
 def fingerprint(user_id: int, row: ParsedRow, occurrence: int) -> str:
-    """Empreinte stable d'une opération pour un utilisateur.
-
-    Avec une référence externe (Wave, Orange Money) : source + référence.
-    Sans référence (banque) : date, montant, sens, libellé normalisé et rang
-    d'occurrence, pour garder deux achats identiques le même jour.
-    """
     if row.reference:
         key = f"{user_id}|{row.source}|{row.reference}"
     else:
@@ -112,8 +89,6 @@ def assign_fingerprints(user_id: int, rows: list[ParsedRow]) -> None:
         seen[base] += 1
         row.empreinte = fingerprint(user_id, row, seen[base])
 
-
-# --------------------------------------------------------------------------- parseurs
 
 def detect_format(text: str) -> str:
     head = strip_accents(text[:400]).lower()
@@ -189,7 +164,6 @@ def parse_orange_money(text: str) -> ImportResult:
 
 
 def parse_banque(text: str) -> ImportResult:
-    """Trois lignes d'en-tête (titre, période, vide) puis les colonnes."""
     result = ImportResult("banque")
     lines = text.splitlines()
     start = next((i for i, l in enumerate(lines)
@@ -211,7 +185,6 @@ def parse_banque(text: str) -> ImportResult:
             value = parse_amount(debit or credit)
             if value <= 0:
                 raise ValueError("montant nul ou négatif")
-            # Les opérations bancaires n'ont pas d'heure : midi évite les décalages de jour.
             when = parse_datetime(stamp).replace(hour=12)
             result.lignes.append(ParsedRow(
                 date_heure=when, libelle=label, montant_fcfa=to_fcfa(value),

@@ -1,4 +1,3 @@
-"""Chemins du projet. DATA_DIR peut être surchargé par la variable d'environnement."""
 import os
 from pathlib import Path
 

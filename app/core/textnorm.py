@@ -1,8 +1,3 @@
-"""Normalisation des libellés, des sources et des dates.
-
-Ces fonctions servent à la fois au nettoyage du jeu d'entraînement (ml/clean.py),
-aux parseurs de relevés (app/core/importers.py) et à la mémoire de corrections.
-"""
 from __future__ import annotations
 
 import re
@@ -34,7 +29,6 @@ def strip_accents(text: str) -> str:
 
 
 def normalize_source(raw: str) -> str:
-    """'WAVE ', 'OM', 'especes'... -> nom canonique ; valeur inconnue -> ValueError."""
     key = strip_accents(str(raw)).strip().lower()
     if key not in _SOURCES:
         raise ValueError(f"source inconnue : {raw!r}")
@@ -53,7 +47,6 @@ _DATE_FORMATS = (
 
 
 def parse_datetime(raw: str) -> datetime:
-    """Accepte les dates ISO et JJ/MM/AAAA (avec ou sans heure)."""
     value = str(raw).strip()
     for fmt in _DATE_FORMATS:
         try:
@@ -64,15 +57,12 @@ def parse_datetime(raw: str) -> datetime:
 
 
 def clean_label(text: str) -> str:
-    """Minuscules, sans accents, chiffres masqués : base des variables texte du modèle."""
     text = strip_accents(str(text or "")).lower()
     text = re.sub(r"\d+", " 0 ", text)
     text = re.sub(r"[^a-z0 ]+", " ", text)
     return " ".join(text.split())
 
 
-# Mots qui décrivent l'opération et non le commerce : retirés pour obtenir la
-# « clé commerce » utilisée par la mémoire de corrections.
 _OPERATION_WORDS = {
     "achat", "acht", "acaht", "achta", "paiement", "paiemnt", "paiment", "paimeent",
     "paie", "paiem", "pmt", "marchand", "marc", "march", "cb", "carte", "chez",
@@ -80,8 +70,6 @@ _OPERATION_WORDS = {
     "envoi", "a", "au", "de", "du", "des", "la", "le", "les", "et", "0",
 }
 
-# Quartiers et villes qui suivent souvent le nom du commerce
-# (« Tangana Sy Pikine ») : ils changent d'une opération à l'autre.
 _PLACES = {
     "dakar", "pikine", "guediawaye", "rufisque", "thies", "yoff", "ngor", "ouakam",
     "mermoz", "almadies", "medina", "colobane", "liberte", "keur", "massar",
@@ -95,7 +83,6 @@ _LONG_OPERATION_WORDS = ("paiement", "marchand", "achat", "transfert")
 
 
 def _strip_glued_prefix(token: str) -> str:
-    """« paiementgroupe » -> « groupe » (espace oublié après le mot d'opération)."""
     for word in _LONG_OPERATION_WORDS:
         if token.startswith(word) and len(token) > len(word) + 2:
             return token[len(word):]
@@ -106,10 +93,6 @@ _SPACE_REPAIR_WORDS = _LONG_OPERATION_WORDS + ("chez",)
 
 
 def _repair_shifted_spaces(tokens: list[str]) -> list[str]:
-    """Espace décalé après un mot d'opération.
-
-    « acha tgarage » -> « achat garage » ; « achatc hez modou » -> « achat chez modou ».
-    """
     out: list[str] = []
     i = 0
     while i < len(tokens):
@@ -135,14 +118,12 @@ def _repair_shifted_spaces(tokens: list[str]) -> list[str]:
 
 
 def _is_misspelled_operation_word(token: str) -> bool:
-    """« paement », « marchnd » : mot d'opération avec une ou deux fautes de frappe."""
     if len(token) < 5:
         return False
     return any(_edit_distance(token, word) <= 2 for word in _LONG_OPERATION_WORDS)
 
 
 def _edit_distance(a: str, b: str) -> int:
-    """Distance de Levenshtein (insertion, suppression, substitution)."""
     previous = list(range(len(b) + 1))
     for i, ca in enumerate(a, 1):
         current = [i]
@@ -153,10 +134,6 @@ def _edit_distance(a: str, b: str) -> int:
 
 
 def merchant_key(text: str) -> str:
-    """Clé stable d'un commerce : sans casse, accents, chiffres, préfixes ni quartier.
-
-    « PAIEMENT MARCHAND Tangana Sy Pikine 2 » -> « tangana sy »
-    """
     tokens = []
     for token in _repair_shifted_spaces(clean_label(text).split()):
         token = _strip_glued_prefix(token)

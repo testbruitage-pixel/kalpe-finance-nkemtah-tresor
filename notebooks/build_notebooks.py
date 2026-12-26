@@ -1,8 +1,3 @@
-"""Génère et exécute les notebooks d'analyse (sorties incluses).
-
-Usage : python notebooks/build_notebooks.py
-Nécessite : pip install -r requirements-dev.txt, et data/processed/ produit par ml/.
-"""
 from pathlib import Path
 
 import nbformat

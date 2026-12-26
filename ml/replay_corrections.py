@@ -1,17 +1,3 @@
-"""Rejeu chronologique des corrections (section 6.2 du cahier des charges).
-
-Usage : python -m ml.replay_corrections
-
-Les corrections sont rejouées dans l'ordre de date_correction. Avant chaque ligne,
-on propose une catégorie avec les seules corrections ANTÉRIEURES du même
-utilisateur (aucune fuite du futur), puis la ligne est ajoutée à la mémoire.
-
-Taux d'apprentissage = bonnes propositions / lignes devinables, où une ligne est
-devinable si le couple (catégorie initiale, catégorie corrigée) a déjà été vu
-pour cet utilisateur. Pour une ligne non devinable, on écrit categorie_initiale.
-
-Produit predictions/corrections_rejeu.csv et docs/resultats/rejeu.json.
-"""
 from __future__ import annotations
 
 import json
@@ -41,7 +27,6 @@ def replay(corrections: pd.DataFrame) -> pd.DataFrame:
             proposal, rule = row.categorie_initiale, "aucune"
 
         if not is_guessable:
-            # consigne : une correction non devinable reçoit sa catégorie initiale
             proposal = row.categorie_initiale
         proposals.append(proposal)
         rules.append(rule)

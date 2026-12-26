@@ -1,5 +1,3 @@
-"""Libellés, couleurs et icônes des catégories, et format des montants pour les gabarits."""
-
 CATEGORY_UI = {
     "ALIM":    {"label": "Alimentation",           "color": "#2f9e6b", "icon": "▣"},
     "RESTO":   {"label": "Restauration",           "color": "#e07a3f", "icon": "◒"},
@@ -20,7 +18,6 @@ CATEGORY_UI = {
 
 
 def fcfa(value) -> str:
-    """12500 -> « 12 500 F »"""
     if value is None:
         return "—"
     return f"{int(round(float(value))):,}".replace(",", " ") + " F"

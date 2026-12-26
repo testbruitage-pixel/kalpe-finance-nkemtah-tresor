@@ -1,8 +1,3 @@
-"""Variables d'entrée du modèle de catégorisation.
-
-Le même code construit les variables à l'entraînement (ml/train_categorizer.py)
-et dans l'application (app/core/categorizer.py) : aucune divergence possible.
-"""
 from __future__ import annotations
 
 import math
@@ -15,12 +10,10 @@ from app.core.textnorm import clean_label
 
 
 def amount_bucket(amount: float) -> int:
-    """Tranche logarithmique du montant (facteur 1,5 entre deux tranches)."""
     return int(math.log(max(float(amount), 1.0), 1.5))
 
 
 def meta_tokens(row) -> str:
-    """Variables catégorielles encodées comme des mots : type, sens, source, montant, heure."""
     hour = row.date_heure.hour
     bucket = amount_bucket(row.montant_fcfa)
     return " ".join([
@@ -35,7 +28,6 @@ def meta_tokens(row) -> str:
 
 
 def build_frame(df: pd.DataFrame) -> pd.DataFrame:
-    """df doit contenir libelle, type_operation, sens, source, montant_fcfa, date_heure."""
     return pd.DataFrame({
         "texte": df["libelle"].fillna("").map(clean_label),
         "meta": [meta_tokens(r) for r in df.itertuples(index=False)],

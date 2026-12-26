@@ -1,6 +1,3 @@
-# Intégration continue : à chaque push, les tests tournent deux fois.
-#  1. directement sur Python 3.12 avec un service PostgreSQL 16 ;
-#  2. dans Docker Compose, exactement comme l'installation décrite dans le README.
 name: tests
 
 on:

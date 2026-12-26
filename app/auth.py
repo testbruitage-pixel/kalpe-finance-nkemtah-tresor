@@ -1,4 +1,3 @@
-"""Comptes utilisateurs (EF1) : hachage bcrypt, session signée, jeton CSRF."""
 from __future__ import annotations
 
 import secrets
@@ -26,7 +25,7 @@ def verify_password(password: str, hashed: str) -> bool:
 
 
 class LoginRequired(Exception):
-    """Levée par une page privée sans session : le gestionnaire redirige vers /connexion."""
+    pass
 
 
 def current_user_optional(request: Request, db: Session = Depends(get_db)) -> User | None:

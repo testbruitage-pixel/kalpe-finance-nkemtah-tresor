@@ -1,14 +1,3 @@
-"""Prévision des dépenses de juillet 2026 (section 6.3).
-
-Usage : python -m ml.forecast_budget
-
-1. Construit la matrice mensuelle (utilisateur × catégorie de dépense × mois)
-   à partir du jeu nettoyé : montants x100 corrigés, catégories manquantes ou
-   incohérentes remplacées par la prédiction du modèle quand elle existe.
-2. Compare les méthodes sur trois mois passés (avril, mai, juin 2026) : pour
-   prévoir le mois M, chaque méthode ne voit que les mois < M.
-3. Applique la meilleure méthode à juillet 2026 -> predictions/budget_juillet_2026.csv
-"""
 from __future__ import annotations
 
 import json
@@ -42,8 +31,6 @@ def festive_months() -> set[str]:
     return set(big.date.dt.to_period("M").astype(str))
 
 
-# --------------------------------------------------------------------------- modèle appris
-
 def lag_features(matrix: pd.DataFrame, target: str, festive: set[str]) -> pd.DataFrame:
     cols = [c for c in matrix.columns if c < target]
     h = matrix[cols]
@@ -64,11 +51,6 @@ def lag_features(matrix: pd.DataFrame, target: str, festive: set[str]) -> pd.Dat
 
 
 def gbm_forecast(matrix: pd.DataFrame, target: str, festive: set[str], n_train_months: int = 9) -> pd.Series:
-    """M6 — gradient boosting (perte absolue) sur des variables de retard.
-
-    Entraîné sur les n mois précédant `target`, chacun prédit avec ses propres
-    retards : aucune donnée postérieure au mois `target - 1` n'est utilisée.
-    """
     target_p = pd.Period(target, "M")
     X_parts, y_parts = [], []
     for offset in range(1, n_train_months + 1):
@@ -84,8 +66,6 @@ def gbm_forecast(matrix: pd.DataFrame, target: str, festive: set[str], n_train_m
     pred = model.predict(lag_features(matrix, target, festive))
     return pd.Series(np.clip(pred, 0, None), index=matrix.index)
 
-
-# --------------------------------------------------------------------------- comparaison
 
 def methods(festive: set[str]):
     return {
@@ -117,14 +97,13 @@ def main() -> None:
     festive = festive_months()
 
     matrix = monthly_matrix(tx, months, users, CATEGORIES_DEPENSE)
-    raw = matrix  # montants déjà corrigés des x100
+    raw = matrix
     res = backtest(matrix, festive)
     table = res.pivot(index="methode", columns="mois", values="wape")
     table["moyenne"] = table.mean(axis=1)
     table = table.sort_values("moyenne")
     print(table.round(4).to_string())
 
-    # Effet des montants aberrants : même comparaison sans la correction x100.
     tx_raw = tx.assign(montant_fcfa=tx.montant_brut)
     matrix_raw = monthly_matrix(tx_raw, months, users, CATEGORIES_DEPENSE)
     res_raw = backtest(matrix_raw, festive).groupby("methode").wape.mean()
