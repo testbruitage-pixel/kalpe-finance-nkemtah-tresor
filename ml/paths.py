@@ -13,4 +13,7 @@ REPORTS = ROOT / "docs" / "resultats"
 SEED = 42
 
 for folder in (PROCESSED, MODELS, PREDICTIONS, REPORTS):
-    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
