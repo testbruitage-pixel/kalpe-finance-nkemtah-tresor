@@ -29,7 +29,7 @@ docker compose exec app python -m app.seed_demo
 Ouvrir <http://localhost:8000>. Lancer les tests : `docker compose exec app pytest`.
 
 L'intégration continue (`.github/workflows/tests.yml`) rejoue ces étapes à chaque push : les
-17 tests sur Python 3.12 + PostgreSQL 16, puis `docker compose up --wait` (sonde `/sante`) et
+21 tests sur Python 3.12 + PostgreSQL 16, puis `docker compose up --wait` (sonde `/sante`) et
 les tests dans le conteneur.
 
 ### Comptes de démonstration (créés par `seed_demo`)
@@ -109,7 +109,7 @@ uniquement pour l'utilisateur qui les a faites.
 | `app/core/` | logique partagée app / ml : `importers.py`, `textnorm.py`, `features.py`, `categorizer.py`, `learning.py`, `forecast.py` |
 | `ml/` | `clean.py`, `baseline.py`, `train_categorizer.py`, `replay_corrections.py`, `forecast_budget.py` |
 | `notebooks/` | `01_exploration.ipynb`, `02_analyse_erreurs.ipynb` |
-| `tests/` | 17 tests pytest et relevés fictifs (`fixtures/`) |
+| `tests/` | 21 tests pytest et relevés fictifs (`fixtures/`) |
 | `.github/workflows/` | intégration continue : pytest + Docker Compose |
 | `predictions/` | les 3 fichiers CSV notés |
 | `docs/` | `rapport.pdf` et `resultats/` (audit, métriques JSON, matrice de confusion, figures) |
@@ -137,18 +137,35 @@ uniquement pour l'utilisateur qui les a faites.
 | EF6 | corriger une opération : les opérations de ce commerce suivent, pour cet utilisateur seulement |
 | EF7 | `/prevision` : montant prévu par catégorie et total, limites expliquées |
 | EF8 | `/tableau-de-bord` : filtres de période, dépenses par mois et catégorie, alertes ; `/budgets` |
+| En plus | bouton « Assistant » en bas à droite de chaque page : questions en langage courant sur ses propres dépenses |
+
+## Assistant budgétaire (chatbot)
+
+Le bouton « Assistant » ouvre un chat qui répond à des questions comme « Où est parti mon argent
+le mois dernier ? » ou « Quels plafonds risquent d'être dépassés ? ».
+
+- Modèle : Google Gemini (`gemini-2.5-flash` par défaut), appelé par `app/core/assistant.py`.
+- Clé : `GEMINI_API_KEY` dans `.env` (clé gratuite sur <https://aistudio.google.com/apikey>).
+  Sans clé, l'application fonctionne normalement et l'assistant affiche « non configuré ».
+- Données envoyées : seulement des agrégats de l'utilisateur connecté (totaux par mois et par
+  catégorie, plafonds, prévision, 10 principaux commerces du dernier mois). Ni nom, ni e-mail,
+  ni libellé brut, ni données d'un autre utilisateur (`services.assistant_context`, testé dans
+  `tests/test_assistant.py`).
+- Consignes du modèle : répondre à partir des chiffres fournis uniquement, aucun conseil de
+  placement ou de crédit (hors périmètre du cahier des charges).
 
 ## Sécurité
 
 bcrypt (coût 12) · session signée par `SECRET_KEY` · jeton CSRF sur chaque formulaire · requêtes
-paramétrées via SQLAlchemy · imports limités à 2 Mo · secrets uniquement dans `.env` (ignoré),
+paramétrées via SQLAlchemy · imports limités à 2 Mo · clé Gemini lue dans `.env`, jamais envoyée au navigateur · secrets uniquement dans `.env` (ignoré),
 `.env.example` fourni · aucune donnée réelle dans le dépôt.
 
 ## Déclaration des outils d'IA
 
 | Outil | Usage | Parties concernées |
 |---|---|---|
-| Claude Code (Anthropic, modèle Claude Opus) | assistant de programmation et de rédaction : propositions de code, relecture, documentation | application FastAPI et gabarits, parseurs, scripts `ml/`, tests, notebooks, README, mise en forme du rapport |
+| Claude Code (Anthropic, modèle Claude Opus) | assistant de programmation et de rédaction : propositions de code, relecture, documentation | application FastAPI et gabarits, parseurs, scripts `ml/`, tests, notebooks, README, mise en forme du rapport, logo et motifs de l'interface |
+| Google Gemini (API, `gemini-2.5-flash`) | fonctionnalité de l'application : réponses de l'assistant budgétaire | `app/core/assistant.py` (aucun rôle dans la catégorisation, le rejeu ou la prévision notés) |
 
 J'ai vérifié et validé les choix (traitement de chaque anomalie, validation par utilisateur,
 modèles, seuils) et je suis en mesure d'expliquer et de modifier chaque ligne du code.

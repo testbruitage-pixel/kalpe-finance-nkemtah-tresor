@@ -1,8 +1,3 @@
-"""Cas d'usage de l'application : import, correction, tableau de bord, prévision.
-
-Chaque fonction reçoit l'utilisateur connecté et ne lit ou n'écrit que ses données.
-Toutes les requêtes passent par SQLAlchemy (requêtes paramétrées).
-"""
 from __future__ import annotations
 
 import time
@@ -21,9 +16,8 @@ from app.core.importers import assign_fingerprints, parse_statement
 from app.core.learning import CorrectionMemory
 from app.core.textnorm import CATEGORIES, CATEGORIES_DEPENSE, merchant_key
 from app.models import Budget, Correction, ImportReject, StatementImport, Transaction, User
+from app.ui import CATEGORY_UI
 
-
-# --------------------------------------------------------------------------- mémoire
 
 def load_memory(db: Session, user_id: int) -> CorrectionMemory:
     memory = CorrectionMemory()
@@ -33,8 +27,6 @@ def load_memory(db: Session, user_id: int) -> CorrectionMemory:
         memory.add(c.libelle, c.categorie_initiale, c.categorie_corrigee)
     return memory
 
-
-# --------------------------------------------------------------------------- import (EF3, EF4, EF5)
 
 def import_statement(db: Session, user: User, filename: str, data: bytes) -> StatementImport:
     started = time.perf_counter()
@@ -49,7 +41,6 @@ def import_statement(db: Session, user: User, filename: str, data: bytes) -> Sta
     db.add(record)
     db.flush()
 
-    # Doublons déjà en base (import précédent) ou dans le fichier lui-même.
     prints = [r.empreinte for r in parsed.lignes]
     existing = set(db.execute(select(Transaction.empreinte).where(
         Transaction.user_id == user.id, Transaction.empreinte.in_(prints))).scalars()) if prints else set()
@@ -82,7 +73,6 @@ def import_statement(db: Session, user: User, filename: str, data: bytes) -> Sta
                 "montant_fcfa": r.montant_fcfa, "sens": r.sens, "categorie": str(cat),
                 "confiance": round(float(conf), 4), "origine_categorie": origine,
             })
-        # ON CONFLICT DO NOTHING : la contrainte d'unicité reste la garantie finale (EF4).
         stmt = pg_insert(Transaction).values(values).on_conflict_do_nothing(
             constraint="uq_transaction_user_empreinte").returning(Transaction.id)
         inserted = len(db.execute(stmt).all())
@@ -96,17 +86,12 @@ def import_statement(db: Session, user: User, filename: str, data: bytes) -> Sta
     return record
 
 
-# --------------------------------------------------------------------------- correction (EF6)
-
 def get_user_transaction(db: Session, user: User, transaction_id: int) -> Transaction | None:
-    """Renvoie None si la transaction n'existe pas OU appartient à un autre utilisateur (-> 404)."""
     return db.execute(select(Transaction).where(
         Transaction.id == transaction_id, Transaction.user_id == user.id)).scalar_one_or_none()
 
 
 def correct_transaction(db: Session, user: User, tx: Transaction, new_category: str) -> int:
-    """Enregistre la correction puis l'applique aux autres opérations du même commerce
-    non encore corrigées à la main. Renvoie le nombre d'opérations mises à jour."""
     if new_category not in CATEGORIES:
         raise ValueError("catégorie inconnue")
     if new_category == tx.categorie:
@@ -130,12 +115,10 @@ def correct_transaction(db: Session, user: User, tx: Transaction, new_category: 
     return updated
 
 
-# --------------------------------------------------------------------------- tableau de bord (EF8)
-
 @dataclass
 class Period:
     start: date
-    end: date   # exclu
+    end: date
 
     @classmethod
     def from_months(cls, first: str, last: str) -> Period:
@@ -165,13 +148,6 @@ def spending_frame(db: Session, user: User, period: Period | None = None) -> pd.
 
 
 def forecast_next_month(db: Session, user: User) -> tuple[str | None, pd.Series]:
-    """Prévision du mois suivant le dernier mois importé : médiane des 6 derniers mois.
-
-    Le modèle de gradient boosting de ml/forecast_budget.py a besoin d'au moins
-    six mois d'historique par couple et d'une population d'utilisateurs ; pour un
-    utilisateur seul qui importe quelques relevés, la médiane (2e méthode du
-    comparatif, WAPE 0,56) est la méthode robuste la plus simple à expliquer.
-    """
     df = spending_frame(db, user)
     months = user_months(db, user)
     if df.empty or not months:
@@ -184,7 +160,6 @@ def forecast_next_month(db: Session, user: User) -> tuple[str | None, pd.Series]
 
 
 def budget_status(db: Session, user: User, month: str, forecast: pd.Series | None = None) -> list[dict]:
-    """Pour chaque plafond : dépensé dans le mois, projection fin de mois et niveau d'alerte."""
     budgets = {b.categorie: b.plafond_fcfa for b in db.execute(
         select(Budget).where(Budget.user_id == user.id)).scalars()}
     period = Period.from_months(month, month)
@@ -231,3 +206,44 @@ def set_budget(db: Session, user: User, category: str, amount: int | None) -> No
     else:
         db.add(Budget(user_id=user.id, categorie=category, plafond_fcfa=amount))
     db.commit()
+
+
+def category_label(code: str) -> str:
+    return CATEGORY_UI.get(code, {}).get("label", code)
+
+
+def assistant_context(db: Session, user: User) -> dict:
+    months = user_months(db, user)
+    if not months:
+        return {"donnees": "aucun relevé importé pour l'instant"}
+    df = spending_frame(db, user)
+    debits = df[(df.sens == "debit") & df.categorie.isin(CATEGORIES_DEPENSE)]
+    recent = months[-6:]
+    by_cat_month = (debits[debits.mois.isin(recent)].groupby(["categorie", "mois"]).montant_fcfa.sum()
+                    .unstack("mois").reindex(columns=recent).fillna(0))
+    target, forecast = forecast_next_month(db, user)
+    last = months[-1]
+    top = db.execute(select(Transaction.cle_commerce, Transaction.categorie, func.sum(Transaction.montant_fcfa),
+                            func.count()).where(
+        Transaction.user_id == user.id, Transaction.sens == "debit",
+        func.to_char(Transaction.date_heure, "YYYY-MM") == last)
+        .group_by(Transaction.cle_commerce, Transaction.categorie)
+        .order_by(func.sum(Transaction.montant_fcfa).desc()).limit(10)).all()
+    return {
+        "mois_disponibles": f"{months[0]} à {last}",
+        "dernier_mois_importe": last,
+        "depenses_totales_par_mois": {m: int(v) for m, v in debits.groupby("mois").montant_fcfa.sum()
+                                      .reindex(months[-12:], fill_value=0).items()},
+        "revenus_par_mois": {m: int(v) for m, v in df[df.sens == "credit"].groupby("mois").montant_fcfa.sum()
+                             .reindex(months[-12:], fill_value=0).items()},
+        "depenses_par_categorie_6_derniers_mois": {
+            category_label(c): {m: int(v) for m, v in row.items()} for c, row in by_cat_month.iterrows()},
+        "plafonds_du_dernier_mois": [
+            {"categorie": category_label(s["categorie"]), "plafond": s["plafond"], "depense": int(s["depense"]),
+             "projection_fin_de_mois": int(s["projection"]), "niveau": s["niveau"]}
+            for s in budget_status(db, user, last, forecast) if s["plafond"]],
+        "prevision": {"mois": target, "total": int(forecast.sum()),
+                      "par_categorie": {category_label(c): int(v) for c, v in forecast.items() if v > 0}},
+        "principaux_commerces_du_dernier_mois": [
+            {"commerce": k, "categorie": category_label(c), "montant": int(s), "operations": n} for k, c, s, n in top],
+    }

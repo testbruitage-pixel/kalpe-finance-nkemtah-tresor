@@ -1,7 +1,3 @@
-"""Application web Kalpé Finance (FastAPI + gabarits Jinja2).
-
-Lancement : uvicorn app.main:app --reload
-"""
 from __future__ import annotations
 
 import csv
@@ -14,12 +10,14 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Upload
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth, config, services
+from app.core import assistant
 from app.core.importers import FormatInconnu
 from app.core.textnorm import CATEGORIES, CATEGORIES_DEPENSE
 from app.db import get_db
@@ -57,11 +55,8 @@ async def redirect_to_login(request: Request, exc: auth.LoginRequired):
     return RedirectResponse(f"/connexion?suivant={request.url.path}", status_code=303)
 
 
-# --------------------------------------------------------------------------- comptes (EF1)
-
 @app.get("/sante", include_in_schema=False)
 def health(db: Session = Depends(get_db)):
-    """Sonde de disponibilité (Docker healthcheck) : l'application répond et la base aussi."""
     db.execute(text("SELECT 1"))
     return {"statut": "ok"}
 
@@ -125,8 +120,6 @@ def logout(request: Request, csrf: str = Form("")):
     return RedirectResponse("/connexion", status_code=303)
 
 
-# --------------------------------------------------------------------------- import (EF3, EF4)
-
 @app.get("/import", response_class=HTMLResponse)
 def import_form(request: Request, user: User = Depends(auth.current_user), db: Session = Depends(get_db)):
     history = db.execute(select(StatementImport).where(StatementImport.user_id == user.id)
@@ -164,8 +157,6 @@ def import_detail(request: Request, import_id: int, user: User = Depends(auth.cu
     return render(request, "import_detail.html", user, record=record)
 
 
-# --------------------------------------------------------------------------- transactions (EF2, EF5, EF6)
-
 def filtered_transactions(user: User, categorie: str, q: str, origine: str):
     query = select(Transaction).where(Transaction.user_id == user.id)
     if categorie in CATEGORIES:
@@ -194,7 +185,6 @@ def transactions(request: Request, categorie: str = "", q: str = "", origine: st
 @app.get("/transactions/export.csv")
 def transactions_export(categorie: str = "", q: str = "", origine: str = "",
                         user: User = Depends(auth.current_user), db: Session = Depends(get_db)):
-    """Export CSV (séparateur « ; », UTF-8 avec BOM pour Excel) des opérations filtrées de l'utilisateur."""
     rows = db.execute(filtered_transactions(user, categorie, q, origine)
                       .order_by(Transaction.date_heure, Transaction.id)).scalars()
     buffer = io.StringIO()
@@ -213,7 +203,6 @@ def transaction_detail(request: Request, transaction_id: int, user: User = Depen
                        db: Session = Depends(get_db)):
     tx = services.get_user_transaction(db, user, transaction_id)
     if tx is None:
-        # même réponse que pour une transaction inexistante : on ne révèle pas qu'elle existe (EF2)
         raise HTTPException(404, "Transaction introuvable")
     same_merchant = db.execute(select(Transaction).where(
         Transaction.user_id == user.id, Transaction.cle_commerce == tx.cle_commerce, Transaction.id != tx.id)
@@ -246,8 +235,6 @@ def api_transaction(transaction_id: int, user: User = Depends(auth.current_user)
             "categorie": tx.categorie, "confiance": tx.confiance, "origine_categorie": tx.origine_categorie}
 
 
-# --------------------------------------------------------------------------- tableau de bord (EF8)
-
 @app.get("/tableau-de-bord", response_class=HTMLResponse)
 def dashboard(request: Request, debut: str = "", fin: str = "", user: User = Depends(auth.current_user),
               db: Session = Depends(get_db)):
@@ -278,8 +265,6 @@ def dashboard(request: Request, debut: str = "", fin: str = "", user: User = Dep
                   by_cat=[(c, int(v)) for c, v in by_cat.items()], status=status, alerts=alerts,
                   forecast_month=target, forecast_total=int(forecast.sum()) if len(forecast) else 0)
 
-
-# --------------------------------------------------------------------------- prévision (EF7) et plafonds
 
 @app.get("/prevision", response_class=HTMLResponse)
 def forecast_page(request: Request, user: User = Depends(auth.current_user), db: Session = Depends(get_db)):
@@ -320,6 +305,25 @@ async def budgets_save(request: Request, user: User = Depends(auth.current_user)
             raise HTTPException(400, f"Plafond invalide pour {cat}")
         services.set_budget(db, user, cat, int(raw) if raw else None)
     return RedirectResponse("/budgets?ok=1", status_code=303)
+
+
+class AssistantQuestion(BaseModel):
+    question: str = Field(max_length=assistant.MAX_QUESTION)
+    historique: list[dict] = Field(default_factory=list, max_length=40)
+    csrf: str = ""
+
+
+@app.post("/api/assistant")
+def assistant_reply(request: Request, body: AssistantQuestion, user: User = Depends(auth.current_user),
+                    db: Session = Depends(get_db)):
+    auth.check_csrf(request, body.csrf)
+    try:
+        answer = assistant.ask(body.question, body.historique, services.assistant_context(db, user))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except assistant.AssistantUnavailable as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=503)
+    return {"reponse": answer}
 
 
 @app.exception_handler(404)

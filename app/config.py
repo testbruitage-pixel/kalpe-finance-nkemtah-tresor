@@ -1,4 +1,3 @@
-"""Configuration lue dans l'environnement (fichier .env en local, ignoré par Git)."""
 import os
 from pathlib import Path
 
@@ -17,5 +16,7 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", ROOT / "data" / "kalpe_datasets"))
 if not DATA_DIR.is_absolute():
     DATA_DIR = ROOT / DATA_DIR
 
-# Taille maximale d'un relevé importé (le cahier des charges vise 1 000 lignes).
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
+
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"

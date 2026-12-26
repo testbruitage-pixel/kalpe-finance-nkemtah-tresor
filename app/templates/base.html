@@ -7,14 +7,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/app.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23e9a23b'/><text x='16' y='22' font-size='17' font-family='Arial' font-weight='900' text-anchor='middle' fill='%230d3b2e'>K</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
   {% block head %}{% endblock %}
 </head>
 <body>
 {% if user %}
 <div class="shell">
   <aside class="sidebar">
-    <div class="logo"><span class="logo-mark">K</span>Kalpé Finance</div>
+    <div class="logo"><img class="logo-mark" src="/static/img/logo.svg" alt="">Kalpé Finance</div>
     <nav class="nav">
       <a href="/tableau-de-bord" class="{{ 'active' if page == 'dashboard' }}"><span class="ico">◧</span>Tableau de bord</a>
       <a href="/transactions" class="{{ 'active' if page in ['transactions', 'transaction'] }}"><span class="ico">≡</span>Transactions</a>
@@ -35,6 +35,29 @@
     {% block content %}{% endblock %}
   </main>
 </div>
+<button type="button" class="chat-toggle" id="chat-toggle" aria-controls="chat-panel" aria-expanded="false">
+  <img src="/static/img/logo.svg" alt=""><span>Assistant</span>
+</button>
+<section class="chat-panel" id="chat-panel" hidden data-csrf="{{ csrf }}" aria-label="Assistant budgétaire">
+  <header class="chat-head">
+    <img src="/static/img/logo.svg" alt="">
+    <div><b>Assistant Kalpé</b><small>Répond à partir de vos relevés importés</small></div>
+    <button type="button" class="chat-close" id="chat-close" aria-label="Fermer">×</button>
+  </header>
+  <div class="chat-log" id="chat-log" aria-live="polite">
+    <div class="msg bot">Bonjour {{ user.nom }}. Posez-moi une question sur vos dépenses, vos plafonds ou la prévision du mois prochain.</div>
+  </div>
+  <div class="chat-suggestions" id="chat-suggestions">
+    <button type="button">Où est parti mon argent le mois dernier ?</button>
+    <button type="button">Quels plafonds risquent d'être dépassés ?</button>
+    <button type="button">Combien vais-je dépenser le mois prochain ?</button>
+  </div>
+  <form class="chat-form" id="chat-form">
+    <input id="chat-input" maxlength="500" autocomplete="off" placeholder="Votre question…" aria-label="Votre question">
+    <button type="submit" aria-label="Envoyer">➤</button>
+  </form>
+</section>
+<script src="/static/js/assistant.js" defer></script>
 {% else %}
   {% block public %}{% endblock %}
 {% endif %}
