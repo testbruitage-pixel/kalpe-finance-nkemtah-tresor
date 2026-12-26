@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import (
-    CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, Text,
+    JSON, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, Text,
     UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -116,4 +116,21 @@ class Budget(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "categorie", name="uq_budget_user_categorie"),
         CheckConstraint("plafond_fcfa > 0", name="ck_plafond_positif"),
+    )
+
+
+class AssistantAction(Base):
+    __tablename__ = "assistant_actions"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    type: Mapped[str] = mapped_column(String(20))
+    donnees: Mapped[dict] = mapped_column(JSON)
+    resume: Mapped[str] = mapped_column(String(500))
+    statut: Mapped[str] = mapped_column(String(12), default="en_attente")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint("type IN ('ajout', 'modification', 'suppression', 'plafond')", name="ck_action_type"),
+        CheckConstraint("statut IN ('en_attente', 'confirmee', 'annulee')", name="ck_action_statut"),
     )

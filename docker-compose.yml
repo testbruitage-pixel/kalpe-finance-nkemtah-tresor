@@ -24,7 +24,9 @@ services:
       SECRET_KEY: ${SECRET_KEY:?définir SECRET_KEY dans .env}
       DATA_DIR: /srv/data/kalpe_datasets
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3-flash-preview}
     volumes:
       - ./data:/srv/data:ro
     ports:

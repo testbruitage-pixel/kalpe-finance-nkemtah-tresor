@@ -34,7 +34,7 @@ def schema():
 @pytest.fixture(autouse=True)
 def clean_tables():
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE corrections, transactions, import_rejets, imports, budgets, users "
+        conn.execute(text("TRUNCATE assistant_actions, corrections, transactions, import_rejets, imports, budgets, users "
                           "RESTART IDENTITY CASCADE"))
     yield
 

@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import math
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
@@ -16,13 +17,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, config, services
+from app import assistant_tools, auth, config, services
 from app.core import assistant
 from app.core.importers import FormatInconnu
 from app.core.textnorm import CATEGORIES, CATEGORIES_DEPENSE
-from app.db import get_db
+from app.db import SessionLocal, get_db
 from app.init_db import init_db
-from app.models import StatementImport, Transaction, User
+from app.models import AssistantAction, StatementImport, Transaction, User
 from app.ui import CATEGORY_UI, fcfa
 
 BASE = Path(__file__).resolve().parent
@@ -313,17 +314,69 @@ class AssistantQuestion(BaseModel):
     csrf: str = ""
 
 
+class AssistantDecision(BaseModel):
+    decision: str = Field(pattern="^(confirmer|annuler)$")
+    csrf: str = ""
+
+
+def ndjson(event: dict) -> str:
+    return json.dumps(event, ensure_ascii=False) + "\n"
+
+
 @app.post("/api/assistant")
-def assistant_reply(request: Request, body: AssistantQuestion, user: User = Depends(auth.current_user),
-                    db: Session = Depends(get_db)):
+def assistant_reply(request: Request, body: AssistantQuestion, user: User = Depends(auth.current_user)):
     auth.check_csrf(request, body.csrf)
+    question = body.question.strip()
+    if not question:
+        raise HTTPException(400, "Question vide")
+    user_id = user.id
+
+    def events():
+        with SessionLocal() as db:
+            owner = db.get(User, user_id)
+            toolbox = assistant_tools.Toolbox(db, owner)
+            messages = assistant.build_messages(assistant_tools.system_prompt(db, owner), body.historique, question)
+            sent = 0
+            try:
+                for kind, value in assistant.converse(messages, assistant_tools.TOOLS, toolbox.run,
+                                                     assistant_tools.closing_message):
+                    if kind == "delta":
+                        yield ndjson({"t": "texte", "v": value})
+                    else:
+                        yield ndjson({"t": "outil", "v": value})
+                    for action in toolbox.actions[sent:]:
+                        yield ndjson({"t": "action", "id": action.id, "type": action.type, "resume": action.resume})
+                    sent = len(toolbox.actions)
+            except assistant.AssistantUnavailable as exc:
+                yield ndjson({"t": "erreur", "v": str(exc)})
+            yield ndjson({"t": "fin"})
+
+    return StreamingResponse(events(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+@app.post("/api/assistant/actions/{action_id}")
+def assistant_decide(request: Request, action_id: str, body: AssistantDecision,
+                     user: User = Depends(auth.current_user), db: Session = Depends(get_db)):
+    auth.check_csrf(request, body.csrf)
+    action = db.execute(select(AssistantAction).where(AssistantAction.id == action_id,
+                                                      AssistantAction.user_id == user.id)).scalar_one_or_none()
+    if action is None:
+        raise HTTPException(404, "Action introuvable")
+    if action.statut != "en_attente":
+        raise HTTPException(409, "Cette action a déjà été traitée")
+    if body.decision == "annuler":
+        action.statut = "annulee"
+        db.commit()
+        return {"statut": "annulee", "message": "Action annulée, rien n'a été modifié."}
     try:
-        answer = assistant.ask(body.question, body.historique, services.assistant_context(db, user))
+        message = assistant_tools.execute_action(db, user, action)
     except ValueError as exc:
+        db.rollback()
         raise HTTPException(400, str(exc))
-    except assistant.AssistantUnavailable as exc:
-        return JSONResponse({"detail": str(exc)}, status_code=503)
-    return {"reponse": answer}
+    action.statut = "confirmee"
+    db.commit()
+    return {"statut": "confirmee", "message": message}
 
 
 @app.exception_handler(404)

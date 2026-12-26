@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import time
+import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 import pandas as pd
 from sqlalchemy import func, select
@@ -113,6 +114,60 @@ def correct_transaction(db: Session, user: User, tx: Transaction, new_category: 
             updated += 1
     db.commit()
     return updated
+
+
+def categorize_one(db: Session, user: User, libelle: str, montant: int, sens: str, source: str,
+                   when: datetime) -> tuple[str, str, float, str]:
+    frame = pd.DataFrame([{"libelle": libelle, "type_operation": None, "sens": sens, "source": source,
+                           "montant_fcfa": montant, "date_heure": when}])
+    model = load_categorizer(str(config.MODELS_DIR))
+    frame["type_operation"] = model.infer_types(frame)
+    cats, confs = model.predict(frame)
+    cat, conf, origine = str(cats[0]), float(confs[0]), "modele"
+    memory = load_memory(db, user.id)
+    learned = memory.lookup(libelle, cat) if len(memory) else None
+    if learned is not None:
+        cat, conf, origine = learned.categorie, learned.confiance, "correction"
+    return str(frame["type_operation"].iloc[0]), cat, round(conf, 4), origine
+
+
+def add_manual_transaction(db: Session, user: User, when: datetime, libelle: str, montant: int, sens: str,
+                           categorie: str | None = None, source: str = "Espèces") -> Transaction:
+    if montant <= 0:
+        raise ValueError("Le montant doit être positif")
+    if sens not in {"debit", "credit"}:
+        raise ValueError("Sens inconnu")
+    if categorie is not None and categorie not in CATEGORIES:
+        raise ValueError("Catégorie inconnue")
+    libelle = libelle.strip()[:255] or "Opération manuelle"
+    op, cat, conf, origine = categorize_one(db, user, libelle, montant, sens, source, when)
+    if categorie is not None:
+        cat, conf, origine = categorie, 1.0, "manuel"
+    tx = Transaction(user_id=user.id, empreinte="manuel-" + uuid.uuid4().hex, date_heure=when, source=source,
+                     type_operation=op, libelle=libelle, cle_commerce=merchant_key(libelle)[:255],
+                     montant_fcfa=montant, sens=sens, categorie=cat, confiance=conf, origine_categorie=origine)
+    db.add(tx)
+    db.commit()
+    return tx
+
+
+def update_transaction(db: Session, user: User, tx: Transaction, libelle: str | None = None,
+                       montant: int | None = None, when: datetime | None = None,
+                       categorie: str | None = None) -> Transaction:
+    if montant is not None:
+        if montant <= 0:
+            raise ValueError("Le montant doit être positif")
+        tx.montant_fcfa = montant
+    if libelle is not None and libelle.strip():
+        tx.libelle = libelle.strip()[:255]
+        tx.cle_commerce = merchant_key(tx.libelle)[:255]
+    if when is not None:
+        tx.date_heure = when
+    db.commit()
+    if categorie is not None and categorie != tx.categorie:
+        correct_transaction(db, user, tx, categorie)
+    return tx
+
 
 
 @dataclass
