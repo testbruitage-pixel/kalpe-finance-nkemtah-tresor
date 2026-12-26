@@ -42,6 +42,9 @@
   <header class="chat-head">
     <img src="/static/img/logo.svg" alt="">
     <div><b>Assistant Kalpé</b><small>Répond à partir de vos relevés importés</small></div>
+    <button type="button" class="chat-voice" id="chat-voice" aria-pressed="false" title="Lire les réponses à voix haute" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
     <button type="button" class="chat-close" id="chat-close" aria-label="Fermer">×</button>
   </header>
   <div class="chat-log" id="chat-log" aria-live="polite">
@@ -53,6 +56,9 @@
     <button type="button">Combien vais-je dépenser le mois prochain ?</button>
   </div>
   <form class="chat-form" id="chat-form">
+    <button type="button" class="chat-mic" id="chat-mic" aria-label="Poser la question à voix haute" title="Parler" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
     <input id="chat-input" maxlength="500" autocomplete="off" placeholder="Votre question…" aria-label="Votre question">
     <button type="submit" aria-label="Envoyer">➤</button>
   </form>

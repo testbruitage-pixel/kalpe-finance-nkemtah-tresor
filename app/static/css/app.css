@@ -223,3 +223,15 @@ tbody tr:hover { background: var(--surface-2); }
 
 .empty .big, .dropzone .big { color: var(--brand); font-weight: 700; line-height: 1; }
 .sym-alert { color: #c0392b; font-weight: 800; margin-right: 2px; }
+.chat-voice { margin-left: auto; background: rgba(255,255,255,.08); color: var(--sidebar-ink); padding: 7px; border-radius: 10px; }
+.chat-voice + .chat-close { margin-left: 0; }
+.chat-voice svg { width: 20px; height: 20px; display: block; fill: currentColor; }
+.chat-voice.on { background: var(--accent); color: var(--sidebar); }
+.chat-voice:hover { background: rgba(255,255,255,.16); }
+.chat-voice.on:hover { background: #f3c46b; }
+.chat-mic { background: var(--brand-soft); color: var(--brand); padding: 10px; flex: none; }
+.chat-mic svg { width: 20px; height: 20px; display: block; fill: currentColor; }
+.chat-mic:hover { background: #d3eadf; }
+.chat-mic.listening { background: var(--danger); color: #fff; animation: ecoute 1.2s ease-out infinite; }
+@keyframes ecoute { 0% { box-shadow: 0 0 0 0 rgba(200, 65, 59, .5); } 100% { box-shadow: 0 0 0 12px rgba(200, 65, 59, 0); } }
+.chat-panel [hidden] { display: none; }
