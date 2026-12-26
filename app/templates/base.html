@@ -1,33 +1,43 @@
-<!doctype html>
+{% from "_macros.html" import icon %}<!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d3b2e">
   <title>{% block title %}Kalpé Finance{% endblock %} · Kalpé Finance</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/app.css">
   <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
+  <script type="speculationrules">
+    {"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/transactions/export.csv*"}}, {"not": {"href_matches": "/static/*"}}]}, "eagerness": "moderate"}]}
+  </script>
   {% block head %}{% endblock %}
 </head>
-<body>
+<body class="page-{{ page }}">
+<div class="nav-progress" id="nav-progress"></div>
 {% if user %}
 <div class="shell">
   <aside class="sidebar">
-    <div class="logo"><img class="logo-mark" src="/static/img/logo.svg" alt="">Kalpé Finance</div>
+    <a class="logo" href="/tableau-de-bord" aria-label="Kalpé Finance, tableau de bord"><img src="/static/img/logo-complet.svg" alt="Kalpé Finance" width="180" height="46"></a>
     <nav class="nav">
-      <a href="/tableau-de-bord" class="{{ 'active' if page == 'dashboard' }}"><span class="ico">◧</span>Tableau de bord</a>
-      <a href="/transactions" class="{{ 'active' if page in ['transactions', 'transaction'] }}"><span class="ico">≡</span>Transactions</a>
-      <a href="/import" class="{{ 'active' if page in ['import', 'import_detail'] }}"><span class="ico">⇪</span>Importer un relevé</a>
-      <a href="/prevision" class="{{ 'active' if page == 'prevision' }}"><span class="ico">↗</span>Prévision</a>
-      <a href="/budgets" class="{{ 'active' if page == 'budgets' }}"><span class="ico">◎</span>Plafonds</a>
+      <a href="/tableau-de-bord" class="{{ 'active' if page == 'dashboard' }}">{{ icon('dashboard') }}Tableau de bord</a>
+      <a href="/transactions" class="{{ 'active' if page in ['transactions', 'transaction'] }}">{{ icon('list') }}Transactions</a>
+      <a href="/import" class="{{ 'active' if page in ['import', 'import_detail'] }}">{{ icon('upload') }}Importer un relevé</a>
+      <a href="/prevision" class="{{ 'active' if page == 'prevision' }}">{{ icon('trend') }}Prévision</a>
+      <a href="/budgets" class="{{ 'active' if page == 'budgets' }}">{{ icon('target') }}Plafonds</a>
     </nav>
+    <button type="button" class="sidebar-ask" data-open-chat>{{ icon('spark') }}Demander à l'assistant</button>
     <div class="sidebar-foot">
-      <div class="who">{{ user.nom }}</div>
-      <div>{{ user.email }}</div>
+      <div class="avatar" aria-hidden="true">{{ user.nom[:1]|upper }}</div>
+      <div class="who-box">
+        <div class="who">{{ user.nom }}</div>
+        <div class="mail">{{ user.email }}</div>
+      </div>
       <form method="post" action="/deconnexion">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <button type="submit">Se déconnecter</button>
+        <button type="submit" class="logout" title="Se déconnecter" aria-label="Se déconnecter">{{ icon('logout') }}</button>
       </form>
     </div>
   </aside>
@@ -41,32 +51,33 @@
 <section class="chat-panel" id="chat-panel" hidden data-csrf="{{ csrf }}" aria-label="Assistant budgétaire">
   <header class="chat-head">
     <img src="/static/img/logo.svg" alt="">
-    <div><b>Assistant Kalpé</b><small>Répond à partir de vos relevés importés</small></div>
-    <button type="button" class="chat-voice" id="chat-voice" aria-pressed="false" title="Lire les réponses à voix haute" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
-    <button type="button" class="chat-close" id="chat-close" aria-label="Fermer">×</button>
+    <div><b>Assistant Kalpé</b><small><span class="live-dot"></span>Lit vos opérations, peut les modifier avec votre accord</small></div>
+    <div class="chat-tools">
+      <button type="button" class="chat-icon" id="chat-reset" title="Nouvelle conversation" aria-label="Nouvelle conversation">{{ icon('refresh') }}</button>
+      <button type="button" class="chat-icon chat-voice" id="chat-voice" aria-pressed="false" title="Lire les réponses à voix haute" hidden>{{ icon('speaker') }}</button>
+      <button type="button" class="chat-icon chat-close" id="chat-close" aria-label="Fermer">{{ icon('close') }}</button>
+    </div>
   </header>
   <div class="chat-log" id="chat-log" aria-live="polite">
-    <div class="msg bot">Bonjour {{ user.nom }}. Posez-moi une question sur vos dépenses, vos plafonds ou la prévision du mois prochain.</div>
+    <div class="msg bot welcome">Bonjour {{ user.nom }}. Posez-moi n'importe quelle question sur vos dépenses, ou demandez-moi d'ajouter, modifier ou supprimer une opération : je vous demanderai toujours de confirmer.</div>
   </div>
   <div class="chat-suggestions" id="chat-suggestions">
     <button type="button">Où est parti mon argent le mois dernier ?</button>
+    <button type="button">Quelle est ma plus grosse dépense ?</button>
+    <button type="button">Ajoute 2 500 F de taxi aujourd'hui</button>
     <button type="button">Quels plafonds risquent d'être dépassés ?</button>
-    <button type="button">Combien vais-je dépenser le mois prochain ?</button>
   </div>
   <form class="chat-form" id="chat-form">
-    <button type="button" class="chat-mic" id="chat-mic" aria-label="Poser la question à voix haute" title="Parler" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
-    <input id="chat-input" maxlength="500" autocomplete="off" placeholder="Votre question…" aria-label="Votre question">
-    <button type="submit" aria-label="Envoyer">➤</button>
+    <button type="button" class="chat-mic" id="chat-mic" aria-label="Dicter la question" title="Dicter la question" hidden>{{ icon('mic') }}</button>
+    <input id="chat-input" maxlength="1000" autocomplete="off" placeholder="Écrivez ou dictez votre question…" aria-label="Votre question">
+    <button type="submit" class="chat-send" aria-label="Envoyer">{{ icon('send') }}</button>
   </form>
 </section>
 <script src="/static/js/assistant.js" defer></script>
 {% else %}
   {% block public %}{% endblock %}
 {% endif %}
+<script src="/static/js/ui.js" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

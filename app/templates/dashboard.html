@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import chip, level %}
+{% from "_macros.html" import chip, level, icon %}
 {% block title %}Tableau de bord{% endblock %}
 {% block content %}
 {% if empty %}
@@ -23,7 +23,7 @@
 
 {% if alerts %}
 <div class="card" style="margin-bottom:18px">
-  <div class="card-head"><h2><span class="sym-alert">△</span> Alertes de plafond — {{ fin }}</h2><a class="small" href="/budgets">Gérer les plafonds →</a></div>
+  <div class="card-head"><h2 class="with-icon"><span class="sym-alert">{{ icon('alert') }}</span>Alertes de plafond — {{ fin }}</h2><a class="small" href="/budgets">Gérer les plafonds →</a></div>
   <div class="alert-list">
     {% for a in alerts[:4] %}
     <div class="alert-item {{ a.niveau }}">
@@ -40,13 +40,13 @@
 {% endif %}
 
 <div class="grid grid-4" style="margin-bottom:18px">
-  <div class="card kpi brand"><div class="label">Dépenses de la période</div><div class="value num">{{ total|fcfa }}</div>
+  <div class="card kpi brand"><span class="kpi-icon">{{ icon('wallet') }}</span><div class="label">Dépenses de la période</div><div class="value num" data-count="{{ total }}" data-suffix=" F">{{ total|fcfa }}</div>
     <div class="hint">{{ chart_months|length }} mois · moyenne {{ monthly_avg|fcfa }}/mois</div></div>
-  <div class="card kpi"><div class="label">Revenus reçus</div><div class="value num credit">{{ income|fcfa }}</div>
+  <div class="card kpi"><span class="kpi-icon ok">{{ icon('income') }}</span><div class="label">Revenus reçus</div><div class="value num credit" data-count="{{ income }}" data-suffix=" F">{{ income|fcfa }}</div>
     <div class="hint">salaires, paiements clients, dépôts</div></div>
-  <div class="card kpi"><div class="label">Opérations</div><div class="value num">{{ n_tx }}</div>
+  <div class="card kpi"><span class="kpi-icon blue">{{ icon('receipt') }}</span><div class="label">Opérations</div><div class="value num" data-count="{{ n_tx }}">{{ n_tx }}</div>
     <div class="hint">sur la période sélectionnée</div></div>
-  <div class="card kpi"><div class="label">Prévision {{ forecast_month }}</div><div class="value num">{{ forecast_total|fcfa }}</div>
+  <div class="card kpi"><span class="kpi-icon gold">{{ icon('calendar') }}</span><div class="label">Prévision {{ forecast_month }}</div><div class="value num" data-count="{{ forecast_total }}" data-suffix=" F">{{ forecast_total|fcfa }}</div>
     <div class="hint"><a href="/prevision">Détail par catégorie →</a></div></div>
 </div>
 

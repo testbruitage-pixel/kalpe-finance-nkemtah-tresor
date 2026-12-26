@@ -1,14 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="kf-bg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="kf-fond" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16805f"/>
+      <stop offset="1" stop-color="#0a2e24"/>
+    </linearGradient>
+    <linearGradient id="kf-or" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#f3c46b"/>
-      <stop offset="1" stop-color="#e09528"/>
+      <stop offset="1" stop-color="#d98a1f"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="18" fill="url(#kf-bg)"/>
-  <path d="M12 46 L22 40 L32 44 L42 34 L52 30" fill="none" stroke="#0d3b2e" stroke-opacity=".22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="17" y="14" width="8" height="36" rx="4" fill="#0d3b2e"/>
-  <path d="M27 33 L44 16" stroke="#0d3b2e" stroke-width="8" stroke-linecap="round"/>
-  <path d="M30 34 L44 49" stroke="#0d3b2e" stroke-width="8" stroke-linecap="round"/>
-  <circle cx="47.5" cy="13.5" r="5" fill="#fff8e8" stroke="#0d3b2e" stroke-width="2.5"/>
+  <rect width="64" height="64" rx="16" fill="url(#kf-fond)"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="2"/>
+  <path d="M32 36 L19 22 M32 36 L32 17 M32 36 L45 22" stroke="url(#kf-or)" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path d="M26 31.5h12l.5 10.5c.4 3.8 2.6 6.4 6.5 8V52H19v-2c3.9-1.6 6.1-4.2 6.5-8z" fill="url(#kf-or)"/>
+  <g fill="#f7d68a" stroke="#c4842a" stroke-width="1.6">
+    <circle cx="18" cy="19.5" r="6"/>
+    <circle cx="32" cy="13" r="6.5"/>
+    <circle cx="46" cy="19.5" r="6"/>
+  </g>
+  <g fill="none" stroke="#c4842a" stroke-width="1.4" stroke-linecap="round">
+    <path d="M18 17v5M32 10.3v5.4M46 17v5"/>
+  </g>
 </svg>
