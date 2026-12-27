@@ -12,6 +12,18 @@ from app.core.textnorm import clean_label
 
 MODEL_FILE = "categorizer.joblib"
 
+TRANSPORT_OPERATORS = (
+    "dem dikk", "ddd", "aftu", "tata", "ter", "brt", "senbus", "car rapide", "ndiaga ndiaye",
+    "yango", "heetch", "taxi", "clando", "jakarta",
+)
+LEXICON_THRESHOLD = 0.9
+LEXICON_CONFIDENCE = 0.8
+
+
+def is_transport_operator(libelle: str) -> bool:
+    text = f" {clean_label(libelle)} "
+    return any(f" {name} " in text for name in TRANSPORT_OPERATORS)
+
 
 class Categorizer:
     def __init__(self, bundle: dict):
@@ -34,7 +46,12 @@ class Categorizer:
     def predict(self, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
         proba = self.clf.predict_proba(self.vectorizer.transform(build_frame(df)))
         best = proba.argmax(axis=1)
-        return self.clf.classes_[best], proba[np.arange(len(best)), best]
+        cats = self.clf.classes_[best].astype(object)
+        confs = proba[np.arange(len(best)), best]
+        for i, (libelle, sens) in enumerate(zip(df["libelle"].fillna(""), df["sens"])):
+            if sens == "debit" and confs[i] < LEXICON_THRESHOLD and is_transport_operator(libelle):
+                cats[i], confs[i] = "TRANSP", max(confs[i], LEXICON_CONFIDENCE)
+        return cats, confs
 
 
 @lru_cache(maxsize=1)

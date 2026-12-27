@@ -36,3 +36,21 @@ def test_rejeu_n_utilise_que_les_corrections_anterieures():
     assert out.loc["T1", "categorie_proposee"] == "FAMILLE"
     assert out.loc["T3", "categorie_proposee"] == "FAMILLE"
     assert out.loc["T4", "categorie_proposee"] == "TRANSP"
+
+
+def test_operateurs_de_transport_inconnus_du_modele_sont_classes_transport():
+    from datetime import datetime
+
+    from app import config
+    from app.core.categorizer import load_categorizer
+
+    model = load_categorizer(str(config.MODELS_DIR))
+    rows = [("Ticket Dakar Dem Dikk", 150, 12), ("Ticket Dakar Dem Dikk", 2500, 20), ("Ticket TER Diamniadio", 1500, 7),
+            ("Senbus Thies", 3000, 9), ("Heetch", 2000, 22), ("Ticket restaurant Le Lagon", 6000, 13)]
+    frame = pd.DataFrame([{"libelle": l, "type_operation": None, "sens": "debit", "source": "Wave",
+                           "montant_fcfa": m, "date_heure": datetime(2026, 6, 3, h)} for l, m, h in rows])
+    frame["type_operation"] = model.infer_types(frame)
+    cats, confs = model.predict(frame)
+    assert list(cats[:5]) == ["TRANSP"] * 5
+    assert cats[5] == "RESTO"
+    assert all(0 <= c <= 1 for c in confs)

@@ -29,7 +29,7 @@ docker compose exec app python -m app.seed_demo
 Ouvrir <http://localhost:8000>. Lancer les tests : `docker compose exec app pytest`.
 
 L'intégration continue (`.github/workflows/tests.yml`) rejoue ces étapes à chaque push : les
-27 tests sur Python 3.12 + PostgreSQL 16, puis `docker compose up --wait` (sonde `/sante`) et
+28 tests sur Python 3.12 + PostgreSQL 16, puis `docker compose up --wait` (sonde `/sante`) et
 les tests dans le conteneur.
 
 ### Comptes de démonstration (créés par `seed_demo`)
@@ -110,7 +110,7 @@ uniquement pour l'utilisateur qui les a faites.
 | `app/assistant_tools.py` | outils de l'assistant : lecture des opérations, propositions d'actions, exécution après confirmation |
 | `ml/` | `clean.py`, `baseline.py`, `train_categorizer.py`, `replay_corrections.py`, `forecast_budget.py` |
 | `notebooks/` | `01_exploration.ipynb`, `02_analyse_erreurs.ipynb` |
-| `tests/` | 27 tests pytest et relevés fictifs (`fixtures/`) |
+| `tests/` | 28 tests pytest et relevés fictifs (`fixtures/`) |
 | `.github/workflows/` | intégration continue : pytest + Docker Compose |
 | `predictions/` | les 3 fichiers CSV notés |
 | `docs/` | `rapport.pdf` et `resultats/` (audit, métriques JSON, matrice de confusion, figures) |
