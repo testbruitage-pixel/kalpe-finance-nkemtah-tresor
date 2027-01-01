@@ -7,8 +7,9 @@ import shutil
 import subprocess
 from pathlib import Path
 
-DOCS = Path(__file__).resolve().parent
-RES = DOCS / "resultats"
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
+RES = ROOT / "ml" / "resultats"
 FIG = RES / "figures"
 
 
@@ -223,8 +224,8 @@ correction apprise limitée à l'utilisateur, les variantes de libellés, le rej
 <li><b>Performance</b> : import d'un relevé de 1 000 lignes, catégorisation comprise, en {f(c['perf_1000'], 1)} s (exigence : 10 s).</li>
 <li><b>Sécurité</b> : bcrypt (coût 12), session signée, jeton CSRF sur chaque formulaire, requêtes paramétrées (SQLAlchemy),
 taille d'import limitée, secrets dans <code>.env</code> (ignoré) avec <code>.env.example</code> fourni ; aucune donnée réelle.</li>
-<li><b>Installation</b> : 5 commandes depuis un clone avec Docker Compose (PostgreSQL + application), comptes de démonstration
-créés par <code>python -m app.seed_demo</code>. Modèle sauvegardé dans <code>models/</code> et chargé par l'application.</li>
+<li><b>Installation</b> : commandes du README depuis un clone (Python + PostgreSQL), comptes de démonstration
+créés par <code>python -m app.seed_demo</code>. Modèle sauvegardé dans <code>ml/models/</code> et chargé par l'application.</li>
 </ul>
 
 <h2>8. Limites et pistes</h2>

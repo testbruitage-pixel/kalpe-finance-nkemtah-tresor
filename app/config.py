@@ -11,7 +11,7 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "")
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY manquant : copier .env.example en .env et le renseigner")
 
-MODELS_DIR = ROOT / "models"
+MODELS_DIR = ROOT / "ml" / "models"
 DATA_DIR = Path(os.environ.get("DATA_DIR", ROOT / "data" / "kalpe_datasets"))
 if not DATA_DIR.is_absolute():
     DATA_DIR = ROOT / DATA_DIR

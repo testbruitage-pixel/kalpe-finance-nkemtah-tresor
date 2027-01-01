@@ -14,7 +14,7 @@ import pandas as pd, numpy as np
 import matplotlib.pyplot as plt
 from app.ui import CATEGORY_UI
 from app.core.textnorm import CATEGORIES_DEPENSE
-FIG = ROOT / 'docs' / 'resultats' / 'figures'; FIG.mkdir(parents=True, exist_ok=True)
+FIG = ROOT / 'ml' / 'resultats' / 'figures'; FIG.mkdir(parents=True, exist_ok=True)
 DATA = ROOT / 'data' / 'kalpe_datasets'
 plt.rcParams.update({'figure.dpi': 110, 'axes.spines.top': False, 'axes.spines.right': False,
                      'font.size': 10})
@@ -29,7 +29,7 @@ EXPLORATION = [
                      "dep = df[(df.sens == 'debit') & df.categorie_finale.isin(CATEGORIES_DEPENSE)]\n"
                      "print(len(df), 'opérations,', df.user_id.nunique(), 'utilisateurs,', df.mois.min(), '→', df.mois.max())"),
     ("md", "## Audit des anomalies (rappel de `ml/clean.py`)"),
-    ("code", "audit = json.loads((ROOT / 'docs/resultats/audit.json').read_text('utf-8'))\n"
+    ("code", "audit = json.loads((ROOT / 'ml/resultats/audit.json').read_text('utf-8'))\n"
              "pd.DataFrame([a for a in audit if a['code'] != 'BILAN'])[['code', 'anomalie', 'nombre', 'decision']]"),
     ("md", "## Constat 1 — Trois postes font plus de la moitié des dépenses\n\nPart de chaque catégorie dans le total des dépenses, "
            "et dépense mensuelle médiane d'un utilisateur."),
@@ -82,7 +82,7 @@ EXPLORATION = [
     ("md", "## Constat 5 — Les transferts sont la zone d'incertitude\n\n"
            "Les paiements marchands ont des libellés explicites ; les transferts envoyés (« Envoi 77*****28 ») "
            "mélangent famille, loyer, transport et épargne. C'est là que la correction par l'utilisateur apporte le plus."),
-    ("code", "err = pd.read_csv(ROOT / 'docs/resultats/erreurs_validation.csv')\n"
+    ("code", "err = pd.read_csv(ROOT / 'ml/resultats/erreurs_validation.csv')\n"
              "lab = df[df.train_ok]\n"
              "rate = (err.type_operation.value_counts() / lab.type_operation.value_counts()).mul(100).round(2)\n"
              "rate.rename('% d\\'erreurs en validation').sort_values(ascending=False).to_frame()"),
@@ -102,7 +102,7 @@ EXPLORATION = [
              "  'err_transfert': float(rate.get('transfert_envoye', 0)), 'err_marchand': float(rate.get('paiement_marchand', 0)),\n"
              "  'pct_erreurs_confiantes': float(round(100 * (err.confiance >= 0.9).mean(), 1)),\n"
              "}\n"
-             "(ROOT / 'docs/resultats/constats.json').write_text(json.dumps(constats, ensure_ascii=False, indent=2), 'utf-8')\n"
+             "(ROOT / 'ml/resultats/constats.json').write_text(json.dumps(constats, ensure_ascii=False, indent=2), 'utf-8')\n"
              "constats"),
     ("md", "## Synthèse pour le client\n\n"
            "1. **Logement, alimentation et famille** concentrent la majorité des dépenses : ce sont les postes où un conseil budgétaire a le plus d'effet.\n"
@@ -115,13 +115,13 @@ EXPLORATION = [
 ERRORS = [
     ("md", "# 02 — Analyse des erreurs de catégorisation\n\nPrédictions hors pli (GroupKFold à 5 plis par utilisateur) "
            "produites par `python -m ml.train_categorizer`."),
-    ("code", SETUP + "m = json.loads((ROOT / 'docs/resultats/categorisation.json').read_text('utf-8'))\n"
+    ("code", SETUP + "m = json.loads((ROOT / 'ml/resultats/categorisation.json').read_text('utf-8'))\n"
                      "print('F1 macro baseline :', m['baseline_f1_macro'], '| modèle :', m['modele_f1_macro'], '| par pli :', m['modele_f1_par_pli'])\n"
                      "pd.DataFrame(m['f1_par_categorie']).T.sort_values('modele')"),
     ("md", "## Matrice de confusion"),
-    ("code", "from IPython.display import Image\nImage(str(ROOT / 'docs/resultats/matrice_confusion.png'), width=650)"),
+    ("code", "from IPython.display import Image\nImage(str(ROOT / 'ml/resultats/matrice_confusion.png'), width=650)"),
     ("md", "## Confusions les plus fréquentes"),
-    ("code", "err = pd.read_csv(ROOT / 'docs/resultats/erreurs_validation.csv')\n"
+    ("code", "err = pd.read_csv(ROOT / 'ml/resultats/erreurs_validation.csv')\n"
              "print(len(err), 'erreurs')\n"
              "err.groupby(['categorie', 'prediction']).size().sort_values(ascending=False).head(12).rename('n').to_frame()"),
     ("md", "## 30 erreurs examinées une à une\n\nÉchantillon aléatoire (graine 42), stratifié sur les 6 confusions principales."),

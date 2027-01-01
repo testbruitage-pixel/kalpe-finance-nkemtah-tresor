@@ -6,9 +6,9 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", ROOT / "data" / "kalpe_datasets"))
 if not DATA_DIR.is_absolute():
     DATA_DIR = ROOT / DATA_DIR
 PROCESSED = ROOT / "data" / "processed"
-MODELS = ROOT / "models"
+MODELS = ROOT / "ml" / "models"
 PREDICTIONS = ROOT / "predictions"
-REPORTS = ROOT / "docs" / "resultats"
+REPORTS = ROOT / "ml" / "resultats"
 
 SEED = 42
 
