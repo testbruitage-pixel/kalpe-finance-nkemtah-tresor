@@ -1,7 +1,5 @@
 # Kalpé Finance — Nkemtah Trésor
 
-[![tests](https://github.com/testbruitage-pixel/kalpe-finance-nkemtah-tresor/actions/workflows/tests.yml/badge.svg)](https://github.com/testbruitage-pixel/kalpe-finance-nkemtah-tresor/actions/workflows/tests.yml)
-
 Application web multi-utilisateurs qui importe des relevés **Wave, Orange Money et bancaires**
 (formats simulés), classe chaque dépense par catégorie avec un **score de confiance**, **retient
 les corrections** de l'utilisateur et **prévoit le budget du mois suivant**, avec alertes de plafond.
@@ -14,23 +12,22 @@ Projet individuel — 24 décembre 2026 → 3 janvier 2027 · rapport : [`docs/r
 | Correction apprise | taux d'apprentissage au rejeu | **0,991** |
 | Prévision juillet 2026 | WAPE utilisateur × catégorie | **0,519** en moyenne sur avril, mai et juin 2026 |
 
-## Installation et lancement — Docker Compose, 5 commandes
+## Installation et lancement
 
-Prérequis : Git, Docker Desktop et l'archive `kalpe_datasets.zip` fournie.
+Prérequis : Git, Python 3.11+, PostgreSQL et l'archive `kalpe_datasets.zip` fournie.
+Créer les bases `kalpe` et `kalpe_test`, puis :
 
 ```bash
 git clone https://github.com/testbruitage-pixel/kalpe-finance-nkemtah-tresor.git && cd kalpe-finance-nkemtah-tresor
-cp .env.example .env                      # puis remplacer les valeurs « change-me »
+cp .env.example .env                      # renseigner DATABASE_URL, TEST_DATABASE_URL et SECRET_KEY
 unzip /chemin/vers/kalpe_datasets.zip -d data/
-docker compose up -d --build              # PostgreSQL 16 + application sur http://localhost:8000
-docker compose exec app python -m app.seed_demo
+python -m venv .venv && .venv\Scripts\activate       # Linux / macOS : source .venv/bin/activate
+pip install -r requirements.txt
+python -m app.seed_demo
+uvicorn app.main:app --reload             # http://localhost:8000
 ```
 
-Ouvrir <http://localhost:8000>. Lancer les tests : `docker compose exec app pytest`.
-
-L'intégration continue (`.github/workflows/tests.yml`) rejoue ces étapes à chaque push : les
-28 tests sur Python 3.12 + PostgreSQL 16, puis `docker compose up --wait` (sonde `/sante`) et
-les tests dans le conteneur.
+Lancer les tests : `pytest tests`.
 
 ### Comptes de démonstration (créés par `seed_demo`)
 
@@ -40,19 +37,6 @@ les tests dans le conteneur.
 | `demo2@kalpe.sn` | `kalpe-demo-2026` | les 4 relevés de U0602 — pour montrer le cloisonnement |
 
 Comptes fictifs sur des données simulées, qui n'existent que dans la base locale créée ci-dessus.
-
-### Sans Docker
-
-Python 3.11+ et PostgreSQL. Créer les bases `kalpe` et `kalpe_test`, renseigner `DATABASE_URL`,
-`TEST_DATABASE_URL` et `SECRET_KEY` dans `.env`, puis :
-
-```bash
-python -m venv .venv && .venv\Scripts\activate       # Linux / macOS : source .venv/bin/activate
-pip install -r requirements.txt
-python -m app.seed_demo
-uvicorn app.main:app --reload
-pytest
-```
 
 ## Où placer les données
 
@@ -71,17 +55,16 @@ Les tests n'en dépendent pas : ils utilisent de petits relevés fictifs écrits
 ## Reproduire le nettoyage, les modèles et les prédictions
 
 ```bash
-pip install -r requirements-dev.txt
-python -m ml.clean                   # audit chiffré + nettoyage          -> docs/resultats/audit.md
-python -m ml.train_categorizer       # baseline, GroupKFold, modèle final -> models/categorizer.joblib
+python -m ml.clean                   # audit chiffré + nettoyage          -> ml/resultats/audit.md
+python -m ml.train_categorizer       # baseline, GroupKFold, modèle final -> ml/models/categorizer.joblib
                                      #                                    -> predictions/categories_test.csv
 python -m ml.replay_corrections      # rejeu chronologique                -> predictions/corrections_rejeu.csv
 python -m ml.forecast_budget         # comparaison de 6 méthodes          -> predictions/budget_juillet_2026.csv
 python notebooks/build_notebooks.py  # exploration et analyse d'erreurs (notebooks exécutés)
-python docs/build_report.py          # docs/rapport.pdf à partir des résultats chiffrés
+python ml/build_report.py            # docs/rapport.pdf à partir des résultats chiffrés
 ```
 
-Graine fixée (`SEED = 42`, `ml/paths.py`). Le modèle entraîné est versionné dans `models/` :
+Graine fixée (`SEED = 42`, `ml/paths.py`). Le modèle entraîné est versionné dans `ml/models/` :
 l'application le charge au premier import, sans réentraînement.
 
 ## Architecture
@@ -108,12 +91,11 @@ uniquement pour l'utilisateur qui les a faites.
 | `app/` | FastAPI : `main.py` (routes), `services.py` (cas d'usage), `models.py` (schéma), `auth.py`, `templates/`, `static/` |
 | `app/core/` | logique partagée app / ml : `importers.py`, `textnorm.py`, `features.py`, `categorizer.py`, `learning.py`, `forecast.py`, `assistant.py` (appel des modèles) |
 | `app/assistant_tools.py` | outils de l'assistant : lecture des opérations, propositions d'actions, exécution après confirmation |
-| `ml/` | `clean.py`, `baseline.py`, `train_categorizer.py`, `replay_corrections.py`, `forecast_budget.py` |
+| `ml/` | `clean.py`, `baseline.py`, `train_categorizer.py`, `replay_corrections.py`, `forecast_budget.py`, `build_report.py`, modèle entraîné (`models/`) et résultats chiffrés (`resultats/`) |
 | `notebooks/` | `01_exploration.ipynb`, `02_analyse_erreurs.ipynb` |
 | `tests/` | 28 tests pytest et relevés fictifs (`fixtures/`) |
-| `.github/workflows/` | intégration continue : pytest + Docker Compose |
 | `predictions/` | les 3 fichiers CSV notés |
-| `docs/` | `rapport.pdf` et `resultats/` (audit, métriques JSON, matrice de confusion, figures) |
+| `docs/` | `rapport.pdf` |
 
 ### Schéma PostgreSQL
 
