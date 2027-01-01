@@ -1,9 +1,0 @@
-.venv
-.git
-.env
-data
-.pgdata
-**/__pycache__
-notebooks
-docs
-predictions
