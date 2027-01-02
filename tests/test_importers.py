@@ -1,6 +1,8 @@
 from datetime import datetime
 
-from app.core.importers import assign_fingerprints, parse_statement
+import pytest
+
+from app.core.importers import assign_fingerprints, parse_amount, parse_statement
 from tests.conftest import fixture_bytes
 
 
@@ -46,3 +48,18 @@ def test_banque_deux_achats_identiques_le_meme_jour_restent_distincts():
     rows = parse_statement(fixture_bytes("banque.csv")).lignes
     assign_fingerprints(1, rows)
     assert len({r.empreinte for r in rows}) == len(rows)
+
+
+@pytest.mark.parametrize("brut, attendu", [
+    ("85 000", 85000), ("-85000", -85000), ("463 500,00", 463500), ("12,500", 12500),
+    ("1.500.000", 1500000), ("1,250,000", 1250000), ("1.234.567,00", 1234567),
+    ("-1,234,567.50", -1234567.5), ("2,50", 2.5),
+])
+def test_montants_avec_separateurs_de_milliers(brut, attendu):
+    assert parse_amount(brut) == attendu
+
+
+@pytest.mark.parametrize("brut", ["1,5,00", "12.34.5", "abc", ""])
+def test_montants_mal_groupes_rejetes(brut):
+    with pytest.raises(ValueError):
+        parse_amount(brut)

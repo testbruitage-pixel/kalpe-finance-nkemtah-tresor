@@ -56,11 +56,26 @@ def decode(data: bytes) -> str:
         return data.decode("cp1252")
 
 
+def _normalize_separators(text: str, raw: str) -> str:
+    seps = set(re.findall(r"[,.]", text))
+    if not seps:
+        return text
+    last = max(text.rfind(","), text.rfind("."))
+    integer, decimals = text[:last], text[last + 1:]
+    if len(seps) == 1 and len(decimals) == 3:
+        integer, decimals = text, ""
+    thousands = re.split(r"[,.]", integer.lstrip("+-"))
+    if len(thousands) > 1 and (not 1 <= len(thousands[0]) <= 3
+                               or any(len(g) != 3 for g in thousands[1:])):
+        raise ValueError(f"montant illisible : {raw!r}")
+    integer = re.sub(r"[,.]", "", integer)
+    return f"{integer}.{decimals}" if decimals else integer
+
+
 def parse_amount(raw: str) -> float:
     text = str(raw).replace("FCFA", "").replace("XOF", "")
     text = re.sub(r"[\s  ]", "", text)
-    if text.count(",") == 1 and "." not in text:
-        text = text.replace(",", ".")
+    text = _normalize_separators(text, raw)
     if not re.fullmatch(r"[+-]?\d+(\.\d+)?", text):
         raise ValueError(f"montant illisible : {raw!r}")
     return float(text)
